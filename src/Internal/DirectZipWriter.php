@@ -26,6 +26,8 @@ use LeKoala\Baresheet\Exception\WriteException;
  *  - DOS timestamps
  *
  * This is an XLSX packaging primitive, not a general-purpose ZIP library.
+ *
+ * @internal
  */
 final class DirectZipWriter
 {

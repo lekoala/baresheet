@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LeKoala\Baresheet\Tests;
 
+use DateTimeImmutable;
 use LeKoala\Baresheet\Baresheet;
 use LeKoala\Baresheet\Exception\InvalidDocumentException;
 use LeKoala\Baresheet\OdsReader;
@@ -120,8 +121,8 @@ class OdsTest extends TestCase
         self::assertSame(
             [
                 ['name', 'active'],
-                ['Alice', '1'],
-                ['Bob', '0'],
+                ['Alice', true],
+                ['Bob', false],
             ],
             $readBack,
         );
@@ -295,7 +296,8 @@ class OdsTest extends TestCase
 
         $reader = new OdsReader();
         $data = iterator_to_array($reader->readFile($tempFile));
-        self::assertStringContainsString('2025-06-15', $data[0][0]);
+        self::assertInstanceOf(DateTimeImmutable::class, $data[0][0]);
+        self::assertSame('2025-06-15 10:30:00', $data[0][0]->format('Y-m-d H:i:s'));
 
         unlink($tempFile);
     }
@@ -343,13 +345,13 @@ class OdsTest extends TestCase
 
     public function testReadDateFixture(): void
     {
-        $reader = new OdsReader();
+        $reader = new OdsReader(new Options(assoc: true));
         $data = iterator_to_array($reader->readFile(__DIR__ . '/data/date.ods'));
-        self::assertNotEmpty($data);
-        // Skip header row if present, date should be in the first data row (column 3)
-        $dateStr = isset($data[1]) ? $data[1][3] : $data[0][3];
-        // Date cells should contain ISO 8601 date strings or formatted date
-        self::assertMatchesRegularExpression('/\d{4}-\d{2}-\d{2}/', $dateStr);
+        self::assertInstanceOf(DateTimeImmutable::class, $data[0]['BirthDate']);
+        self::assertSame('2016-10-14', $data[0]['BirthDate']->format('Y-m-d'));
+        self::assertInstanceOf(DateTimeImmutable::class, $data[0]['Created']);
+        self::assertSame('2025-01-01 10:00:00', $data[0]['Created']->format('Y-m-d H:i:s'));
+        self::assertSame('10:00:00', $data[0]['BestTime']);
     }
 
     public function testReadLargeFixture(): void

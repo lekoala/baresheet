@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LeKoala\Baresheet\Tests;
 
+use DateTimeImmutable;
 use LeKoala\Baresheet\Baresheet;
 use LeKoala\Baresheet\Exception\InvalidDocumentException;
 use LeKoala\Baresheet\Options;
@@ -45,10 +46,28 @@ class XlsxTest extends TestCase
         self::assertCount(3, $data[0]);
     }
 
+    public function testReadGoogleSheetsExport(): void
+    {
+        $file = __DIR__ . '/data/iris-google-doc.xlsx';
+        $rows = iterator_to_array(Baresheet::read($file, new Options(limit: 2)));
+        self::assertSame(
+            [
+                ['Sepal.Length', 'Sepal.Width', 'Petal.Length', 'Petal.Width', 'Species'],
+                [5.1,            3.5,           1.4,            0.2,           'setosa'],
+            ],
+            $rows,
+        );
+
+        $csv = Baresheet::writeString($rows, 'csv');
+        self::assertSame(
+            iterator_to_array(Baresheet::readString($csv, 'csv')),
+            iterator_to_array(Baresheet::read($file, new Options(limit: 2, stringifyValues: true))),
+        );
+    }
+
     public function testReadDateXlsx(): void
     {
-        $reader = new XlsxReader();
-        $reader->assoc = true;
+        $reader = new XlsxReader(new Options(assoc: true, stringifyValues: true));
         $data = iterator_to_array($reader->readFile(__DIR__ . '/data/date.xlsx'));
 
         $arr = array_values($data);
@@ -73,8 +92,7 @@ class XlsxTest extends TestCase
 
     public function testReadDurationXlsx(): void
     {
-        $reader = new XlsxReader();
-        $reader->assoc = true;
+        $reader = new XlsxReader(new Options(assoc: true, stringifyValues: true));
         $data = iterator_to_array($reader->readFile(__DIR__ . '/data/duration.xlsx'));
 
         self::assertCount(3, $data);
@@ -84,7 +102,7 @@ class XlsxTest extends TestCase
             'Date' => '2020-09-24',
             'Start' => '08:00',
             'Duration' => '610',
-            'Names' => null,
+            'Names' => '',
             'Boolean' => '1',
             'Extra column' => '',
         ];
@@ -104,8 +122,7 @@ class XlsxTest extends TestCase
 
     public function testReadDurationZeroXlsx(): void
     {
-        $reader = new XlsxReader();
-        $reader->assoc = true;
+        $reader = new XlsxReader(new Options(assoc: true, stringifyValues: true));
         $data = iterator_to_array($reader->readFile(__DIR__ . '/data/duration-zero.xlsx'));
 
         self::assertCount(2, $data);
@@ -115,9 +132,9 @@ class XlsxTest extends TestCase
             'Date' => '2020-09-24',
             'Start' => '08:00',
             'Duration' => '610',
-            'Names' => null,
+            'Names' => '',
             'Boolean' => '1',
-            'Extra Title' => null,
+            'Extra Title' => '',
         ];
         self::assertEquals($row1, $data[0]);
     }
@@ -323,8 +340,8 @@ class XlsxTest extends TestCase
         self::assertSame(
             [
                 ['name', 'active'],
-                ['Alice', '1'],
-                ['Bob', '0'],
+                ['Alice', true],
+                ['Bob', false],
             ],
             $readBack,
         );
@@ -402,7 +419,8 @@ class XlsxTest extends TestCase
         $reader = new XlsxReader();
         $data = iterator_to_array($reader->readFile($tempFile));
         self::assertCount(1, $data);
-        self::assertStringContainsString('2024-01-15', $data[0][0]);
+        self::assertInstanceOf(DateTimeImmutable::class, $data[0][0]);
+        self::assertSame('2024-01-15 10:30:00', $data[0][0]->format('Y-m-d H:i:s'));
 
         unlink($tempFile);
     }
@@ -477,8 +495,9 @@ class XlsxTest extends TestCase
         $data = iterator_to_array($reader->readFile($tempFile));
 
         // General-format serial stays a raw number; date-format serial is converted
-        self::assertSame('46233', $data[1][0]);
-        self::assertSame('2026-07-30', $data[1][1]);
+        self::assertSame(46_233, $data[1][0]);
+        self::assertInstanceOf(DateTimeImmutable::class, $data[1][1]);
+        self::assertSame('2026-07-30', $data[1][1]->format('Y-m-d'));
 
         unlink($tempFile);
     }
@@ -781,7 +800,7 @@ class XlsxTest extends TestCase
 
     public function testRead1904DateXlsx(): void
     {
-        $reader = new XlsxReader();
+        $reader = new XlsxReader(new Options(stringifyValues: true));
         $data = iterator_to_array($reader->readFile(__DIR__ . '/data/date-1904.xlsx'));
 
         self::assertCount(2, $data);
@@ -1028,10 +1047,11 @@ class XlsxTest extends TestCase
         $reader = new XlsxReader();
         $data = iterator_to_array($reader->readFile($tempFile));
         self::assertCount(3, $data);
-        self::assertStringContainsString('2024-01-15', $data[1][1]);
-        self::assertSame('95', $data[1][2]);
+        self::assertInstanceOf(DateTimeImmutable::class, $data[1][1]);
+        self::assertSame('2024-01-15', $data[1][1]->format('Y-m-d'));
+        self::assertSame(95, $data[1][2]);
         self::assertSame('', $data[2][1]);
-        self::assertSame('87', $data[2][2]);
+        self::assertSame(87, $data[2][2]);
 
         unlink($tempFile);
     }

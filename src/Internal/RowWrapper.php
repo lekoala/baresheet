@@ -9,6 +9,8 @@ use LeKoala\Baresheet\HeaderSchema;
 
 /**
  * Shared row preparation for the XLSX/ODS writers.
+ *
+ * @internal
  */
 final class RowWrapper
 {

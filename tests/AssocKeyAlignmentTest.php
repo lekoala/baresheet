@@ -33,8 +33,8 @@ class AssocKeyAlignmentTest extends TestCase
 
         self::assertSame(
             [
-                ['id' => '1', 'name' => 'Alice'],
-                ['id' => '2', 'name' => 'Bob'],
+                ['id' => 1, 'name' => 'Alice'],
+                ['id' => 2, 'name' => 'Bob'],
             ],
             $data,
         );
@@ -55,8 +55,8 @@ class AssocKeyAlignmentTest extends TestCase
 
         self::assertSame(
             [
-                ['id' => '1', 'name' => 'Alice'],
-                ['id' => '2', 'name' => 'Bob'],
+                ['id' => 1, 'name' => 'Alice'],
+                ['id' => 2, 'name' => 'Bob'],
             ],
             $data,
         );
@@ -77,8 +77,8 @@ class AssocKeyAlignmentTest extends TestCase
 
         self::assertSame(
             [
-                ['id' => '1', 'name' => 'Alice'],
-                ['id' => '2', 'name' => ''],
+                ['id' => 1, 'name' => 'Alice'],
+                ['id' => 2, 'name' => ''],
             ],
             $data,
         );
@@ -99,8 +99,8 @@ class AssocKeyAlignmentTest extends TestCase
 
         self::assertSame(
             [
-                ['id' => '1', 'name' => 'Alice'],
-                ['id' => '2', 'name' => null],
+                ['id' => 1, 'name' => 'Alice'],
+                ['id' => 2, 'name' => null],
             ],
             $data,
         );
@@ -145,7 +145,7 @@ class AssocKeyAlignmentTest extends TestCase
         self::assertSame(
             [
                 ['a', 'b'],
-                ['1', '2'],
+                [1, 2],
             ],
             $data,
         );
@@ -167,7 +167,7 @@ class AssocKeyAlignmentTest extends TestCase
         self::assertSame(
             [
                 ['a', 'b'],
-                ['1', '2'],
+                [1, 2],
             ],
             $data,
         );

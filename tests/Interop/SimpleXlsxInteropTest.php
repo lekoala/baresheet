@@ -27,8 +27,8 @@ class SimpleXlsxInteropTest extends InteropTestCase
         self::assertSame(
             [
                 ['id',    'code', 'amount', 'notes'],
-                ['00123', '007',  '3.14',   'Hello 😀'],
-                ['42',    '42',   '0',      "ligne 1\nligne 2"],
+                ['00123', '007',  3.14,     'Hello 😀'],
+                [42,      42,     0,        "ligne 1\nligne 2"],
             ],
             $rows,
         );
@@ -55,7 +55,7 @@ class SimpleXlsxInteropTest extends InteropTestCase
             [
                 ['id',    'code', 'amount', 'notes'],
                 ['00123', '007',  3.14,     'Hello 😀'],
-                [42,      42,     0,        "ligne 1\nligne 2"],
+                [42,      '42',   0,        "ligne 1\nligne 2"],
             ],
             $rows,
         );

@@ -6,9 +6,11 @@ namespace LeKoala\Baresheet\Tests;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use LeKoala\Baresheet\Baresheet;
 use LeKoala\Baresheet\Exception\WriteException;
 use LeKoala\Baresheet\OdsReader;
 use LeKoala\Baresheet\OdsWriter;
+use LeKoala\Baresheet\Options;
 use LeKoala\Baresheet\Value\DurationValue;
 use LeKoala\Baresheet\Value\TimeValue;
 use LeKoala\Baresheet\XlsxReader;
@@ -21,16 +23,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Baresheet preserves fundamental spreadsheet value kinds where PHP has a
  * natural representation. Date and datetime values use `DateTimeImmutable`;
  * time-of-day and duration values are exposed as canonical strings.
- * Spreadsheet formatting semantics are not guaranteed to survive a generic
- * read/write round-trip.
- *
- * These tests run in native mode explicitly (stringifyValues=false,
- * inferNumericStrings=false), independent of the interim BC defaults.
  */
 class NativeTypesTest extends TestCase
 {
     /**
-     * @return array{0: list<array{0: string, 1: mixed}>}
+     * @return list<array{0: string, 1: mixed}>
      */
     private function matrix(): array
     {
@@ -52,17 +49,14 @@ class NativeTypesTest extends TestCase
     {
         $tempFile = $this->tempFile('xlsx');
         $writer = new XlsxWriter();
-        $writer->inferNumericStrings = false;
         $writer->writeFile($this->matrix(), $tempFile);
 
         $reader = new XlsxReader();
-        $reader->stringifyValues = false;
         $first = iterator_to_array($reader->readFile($tempFile));
         $this->assertTypedMatrix($first);
 
         // Second leg: write the typed values again, read again.
         $writer2 = new XlsxWriter();
-        $writer2->inferNumericStrings = false;
         $writer2->writeFile($first, $tempFile);
         $second = iterator_to_array($reader->readFile($tempFile));
         $this->assertTypedMatrix($second);
@@ -74,16 +68,13 @@ class NativeTypesTest extends TestCase
     {
         $tempFile = $this->tempFile('ods');
         $writer = new OdsWriter();
-        $writer->inferNumericStrings = false;
         $writer->writeFile($this->matrix(), $tempFile);
 
         $reader = new OdsReader();
-        $reader->stringifyValues = false;
         $first = iterator_to_array($reader->readFile($tempFile));
         $this->assertTypedMatrix($first);
 
         $writer2 = new OdsWriter();
-        $writer2->inferNumericStrings = false;
         $writer2->writeFile($first, $tempFile);
         $second = iterator_to_array($reader->readFile($tempFile));
         $this->assertTypedMatrix($second);
@@ -139,28 +130,74 @@ class NativeTypesTest extends TestCase
         unlink($tempFile);
     }
 
-    public function testXlsxStringifyCompatMode(): void
+    #[DataProvider('writerFormatProvider')]
+    public function testStringifyMatchesCsvExport(string $ext): void
     {
-        // stringifyValues reproduces the legacy CSV-like strings.
-        $tempFile = $this->tempFile('xlsx');
-        $writer = new XlsxWriter();
-        $writer->inferNumericStrings = false;
-        $writer->writeFile($this->matrix(), $tempFile);
+        $data = [
+            ...$this->matrix(),
+            ['number_precision', 0.1],
+            ['boolean_false', false],
+            ['duration', new DurationValue(36)],
+        ];
+        $expected = [
+            ['number_int',       '123'],
+            ['number_decimal',   '12.5'],
+            ['text_numeric',     '123'],
+            ['leading_zero',     '00123'],
+            ['boolean',          '1'],
+            ['date',             '2026-08-13'],
+            ['datetime',         '2026-08-13 14:30:15'],
+            ['time',             '14:30:15'],
+            ['empty',            ''],
+            ['datetime_micros',  '2026-08-13 14:30:15'],
+            ['number_precision', '0.10000000000000001'],
+            ['boolean_false',    '0'],
+            ['duration',         '36:00:00'],
+        ];
+        $csv = Baresheet::writeString($data, 'csv');
+        $spreadsheet = Baresheet::writeString($data, $ext);
+        self::assertSame($expected, iterator_to_array(Baresheet::readString($csv, 'csv')));
+        self::assertSame(
+            $expected,
+            iterator_to_array(Baresheet::readString($spreadsheet, $ext, new Options(stringifyValues: true))),
+        );
+    }
 
-        $reader = new XlsxReader();
-        $reader->stringifyValues = true;
-        $rows = iterator_to_array($reader->readFile($tempFile));
+    #[DataProvider('writerFormatProvider')]
+    public function testStringifyAppliesToMissingCellsInSelectedNestedHeaders(string $ext): void
+    {
+        $data = [
+            ['Contact', '',       ''],
+            ['Name',    'Active', 'Notes'],
+            ['Alice',   false],
+        ];
+        $spreadsheet = Baresheet::writeString($data, $ext);
+        $options = new Options(
+            assoc: true,
+            headerRows: 2,
+            columns: ['Contact' => ['Notes', 'Active']],
+            stringifyValues: true,
+        );
+        self::assertSame(
+            [['Contact' => ['Notes' => '', 'Active' => '0']]],
+            iterator_to_array(Baresheet::readString($spreadsheet, $ext, $options)),
+        );
+    }
 
-        self::assertSame('123', $rows[0][1]);
-        self::assertSame('12.5', $rows[1][1]);
-        self::assertSame('123', $rows[2][1]);
-        self::assertSame('00123', $rows[3][1]);
-        self::assertSame('1', $rows[4][1]);
-        self::assertSame('2026-08-13', $rows[5][1]);
-        self::assertSame('2026-08-13 14:30:15', $rows[6][1]);
-        self::assertSame('14:30:15', $rows[7][1]);
+    #[DataProvider('writerFormatProvider')]
+    public function testNumericInferenceIsOptInAndKeepsNonCanonicalStrings(string $ext): void
+    {
+        $text = ["42\n", '+42', '042', '4.2e1', '1234567890123456'];
+        $input = ['42', '-12.5', '123456789012345', ...$text];
+        $spreadsheet = Baresheet::writeString([$input], $ext, new Options());
+        self::assertSame([$input], iterator_to_array(Baresheet::readString($spreadsheet, $ext, new Options())));
 
-        unlink($tempFile);
+        $spreadsheet = Baresheet::writeString([$input], $ext, new Options(inferNumericStrings: true));
+        $largeNumber = PHP_INT_SIZE === 8 ? 123_456_789_012_345 : 123_456_789_012_345.0;
+        self::assertSame(
+            [[42, -12.5, $largeNumber, ...$text]],
+            iterator_to_array(Baresheet::readString($spreadsheet, $ext)),
+        );
     }
 
     public function testNativeReadsRealDateFixture(): void
@@ -327,7 +364,7 @@ class NativeTypesTest extends TestCase
         unlink($file);
     }
 
-    public function testOdsStringifyPreservesLegacyLexicalForms(): void
+    public function testOdsStringifyNormalizesOdfLexicalForms(): void
     {
         $file = $this->odsWithContent(<<<'XML'
             <?xml version="1.0" encoding="UTF-8"?>
@@ -340,7 +377,7 @@ class NativeTypesTest extends TestCase
                   <table:table-row>
                     <table:table-cell office:value-type="date" office:date-value="2026-08-13T14:30:15"><text:p>2026-08-13 14:30:15</text:p></table:table-cell>
                     <table:table-cell office:value-type="time" office:time-value="PT14H30M15S"><text:p>14:30:15</text:p></table:table-cell>
-                    <table:table-cell office:value-type="float" office:value="42"><text:p>42</text:p></table:table-cell>
+                    <table:table-cell office:value-type="float" office:value="4.2E1"><text:p>42.00</text:p></table:table-cell>
                   </table:table-row>
                 </table:table>
               </office:spreadsheet></office:body>
@@ -350,7 +387,7 @@ class NativeTypesTest extends TestCase
         $reader = new OdsReader();
         $reader->stringifyValues = true;
         $rows = iterator_to_array($reader->readFile($file));
-        self::assertSame(['2026-08-13T14:30:15', 'PT14H30M15S', '42'], $rows[0]);
+        self::assertSame(['2026-08-13 14:30:15', '14:30:15', '42'], $rows[0]);
 
         unlink($file);
     }
@@ -651,11 +688,11 @@ class NativeTypesTest extends TestCase
         // just because the cell above it in the same column carries a date style.
         self::assertSame(42, $rows[1][0]);
 
-        // Legacy stringify mode keeps the column inheritance heuristic.
+        // Stringification uses the same cell values as native mode.
         $reader2 = new XlsxReader();
         $reader2->stringifyValues = true;
         $rows2 = iterator_to_array($reader2->readFile($file));
-        self::assertNotSame('42', $rows2[1][0]);
+        self::assertSame('42', $rows2[1][0]);
 
         unlink($file);
     }

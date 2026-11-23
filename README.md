@@ -131,8 +131,8 @@ $opts->applyTo($reader); // full IDE autocomplete, reconfigures an existing inst
 | `requiredColumns`     | string[]\|array<string\|int,string\|array> | `[]`        | Read (All)                |
 | `columns`             | string[]\|array<string\|int,string\|array> | `[]`        | Read (All)                |
 | `aliases`             | array<string\|int,string\|array>           | `[]`        | Read (All)                |
-| `stringifyValues`     | bool                                       | `true`      | Read (XLSX, ODS)          |
-| `inferNumericStrings` | bool                                       | `true`      | Write (XLSX, ODS)         |
+| `stringifyValues`     | bool                                       | `false`     | Read (XLSX, ODS)          |
+| `inferNumericStrings` | bool                                       | `false`     | Write (XLSX, ODS)         |
 | `forceText`           | bool                                       | `false`     | Write (XLSX, ODS)         |
 | `separator`           | string                                     | `"auto"`    | Read (CSV)                |
 | `enclosure`           | string                                     | `"`         | Read (CSV)                |
@@ -226,15 +226,12 @@ try {
 
 ## Native Values
 
-To preserve the 0.9 XLSX and ODS behavior when the defaults change in 1.0, pass these options explicitly to your readers and writers:
+XLSX and ODS readers preserve native spreadsheet value kinds by default. Set
+`stringifyValues: true` to read each cell as canonical CSV text. On write,
+`inferNumericStrings: true` enables optional numeric inference for strings.
+See the [1.0 migration guide](docs/migrating-to-v1.md) if you rely on the 0.9 defaults.
 
-```php
-use LeKoala\Baresheet\Options;
-
-$options = new Options(stringifyValues: true, inferNumericStrings: true);
-```
-
-Baresheet preserves the fundamental spreadsheet value kinds where PHP has a natural representation. In native mode (`stringifyValues: false`), the readers return:
+With the default `stringifyValues: false`, the readers return the following values.
 
 | Spreadsheet   | PHP                                    |
 |---------------|----------------------------------------|
@@ -286,7 +283,9 @@ When `outputEncoding` targets a non-UTF-8 encoding, the whole CSV stream — inc
 
 - [Headers and column mapping](docs/headers.md) — required columns, column selection, injected and hierarchical headers, aliases, header discovery, normalization, strict mode
 - [Streaming](docs/streaming.md) — output modes, failure semantics, ZIP64 and non-seekable output, PSR-7 / Symfony / Laravel responses
-- [Value types](docs/value-types.md) — timezone-free civil dates, microsecond precision, 32-bit PHP
+- [Value types](docs/value-types.md) — canonical CSV text, round-trip limits, precision
+- [Public API](docs/public-api.md) — supported entry points and compatibility
+- [Migrating to 1.0](docs/migrating-to-v1.md) — XLSX and ODS behavior changes
 - [Security](docs/security.md) — CSV formula injection, XLSX sheet protection
 
 Also in the package:

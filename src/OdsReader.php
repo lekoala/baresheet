@@ -52,16 +52,8 @@ class OdsReader implements ReaderInterface
     public $headerNormalizer = null;
     /** @var ?int Maximum allowed size for the streamed content.xml, in bytes (null = unlimited). */
     public ?int $maxWorksheetSize = 500_000_000;
-    /**
-     * @var bool If true, values are stringified (CSV-like, lossy). If false,
-     *           readers expose natural PHP value kinds: numbers and booleans are
-     *           typed, dates become DateTimeImmutable, while time and duration
-     *           remain canonical strings.
-     *
-     *           INTERIM DEFAULT: true to preserve BC behavior. Flip to false
-     *           for the 1.0 release together with Options::$stringifyValues.
-     */
-    public bool $stringifyValues = true;
+    /** @var bool If true, return each cell as canonical CSV text. */
+    public bool $stringifyValues = false;
 
     public function __construct(?Options $options = null)
     {
@@ -180,9 +172,9 @@ class OdsReader implements ReaderInterface
                     );
 
                     if ($this->limit === null || ($yieldCount - $this->offset) < $this->limit) {
-                        // A complete sheet does not guarantee a complete XML document.
+                        // read() validates the remaining XML, including after the selected sheet.
+                        // @mago-expect lint:no-empty-loop
                         while ($reader->read()) {
-                            // Validate the remaining XML without processing other sheets.
                         }
                     }
 
@@ -455,7 +447,6 @@ class OdsReader implements ReaderInterface
                             $value = $reader->getAttributeNs('time-value', self::NS_OFFICE);
                         } elseif ($valueType === 'boolean') {
                             $value = $reader->getAttributeNs('boolean-value', self::NS_OFFICE);
-                            $value = $value === 'true' || $value === '1' ? '1' : '0';
                         }
 
                         $paragraphs = [];
@@ -474,14 +465,7 @@ class OdsReader implements ReaderInterface
                         }
                         $textP = implode("\n", $paragraphs);
 
-                        if ($this->stringifyValues) {
-                            // Compatibility mode: preserve the raw ODF lexical value
-                            // (e.g. "2026-08-13T14:30:15", "PT14H30M15S"), exactly as
-                            // the historical reader returned it.
-                            $typed = $this->legacyCellValue($value, $valueType, $textP);
-                        } else {
-                            $typed = $this->decodeTypedCell($value, $valueType, $textP, $timeStyles, $cellStyleName);
-                        }
+                        $typed = $this->decodeTypedCell($value, $valueType, $textP, $timeStyles, $cellStyleName);
 
                         if ($colRepeat > 0 && $typed !== null && $typed !== '') {
                             $isEmpty = false;
@@ -525,10 +509,7 @@ class OdsReader implements ReaderInterface
 
                 // Auto-detection: slide window until requiredColumns match
                 if ($autoScanning) {
-                    $autoWindow[] = array_map(
-                        static fn(mixed $cell): string => $cell === null ? '' : Spread::stringifyValue($cell),
-                        $rowData,
-                    );
+                    $autoWindow[] = array_map(Spread::stringifyValue(...), $rowData);
                     if (count($autoWindow) > $this->headerRows) {
                         array_shift($autoWindow);
                     }
@@ -563,11 +544,7 @@ class OdsReader implements ReaderInterface
 
                 if ($this->assoc) {
                     if ($schema === null) {
-                        $headerNames = [];
-                        foreach ($rowData as $v) {
-                            $headerNames[] = $v === null ? '' : Spread::stringifyValue($v);
-                        }
-                        $headerRowsBuffer[] = $headerNames;
+                        $headerRowsBuffer[] = array_map(Spread::stringifyValue(...), $rowData);
 
                         if (count($headerRowsBuffer) < $this->headerRows) {
                             continue;
@@ -589,12 +566,6 @@ class OdsReader implements ReaderInterface
                         0,
                         $totalColumns ?? 0,
                     );
-                    // Map with selection schema or full schema, not both
-                    if ($selectionSchema !== null) {
-                        $rowData = $selectionSchema->mapRow($rowData);
-                    } else {
-                        $rowData = $schema->mapRow($rowData);
-                    }
                 } else {
                     if ($totalColumns === null) {
                         $totalColumns = count($rowData);
@@ -613,7 +584,10 @@ class OdsReader implements ReaderInterface
                     continue;
                 }
 
-                yield $rowData;
+                if ($this->stringifyValues) {
+                    $rowData = array_map(Spread::stringifyValue(...), $rowData);
+                }
+                yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
                 $yieldCount++;
                 if ($this->limit !== null && ($yieldCount - $this->offset) >= $this->limit) {
                     return;
@@ -653,22 +627,7 @@ class OdsReader implements ReaderInterface
     }
 
     /**
-     * Historical reader behavior for stringifyValues mode: return the raw ODF
-     * lexical value, falling back to the display text for string cells.
-     */
-    private function legacyCellValue(?string $value, string $valueType, string $textP): ?string
-    {
-        if ($value !== null) {
-            return $value;
-        }
-        if ($valueType !== 'string' && $valueType !== '') {
-            return null;
-        }
-        return $textP !== '' ? $textP : null;
-    }
-
-    /**
-     * Decode a raw ODF cell into its semantic PHP value (native mode).
+     * Decode a raw ODF cell into its semantic PHP value.
      *
      * @param ?string $value Raw office:* attribute value for typed cells.
      * @param string $valueType office:value-type value.

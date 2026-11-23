@@ -151,7 +151,7 @@ class ColumnsTest extends TestCase
         $data = iterator_to_array($reader->readFile($tempFile));
 
         self::assertCount(1, $data);
-        self::assertSame(['age' => '25', 'name' => 'John'], $data[0]);
+        self::assertSame(['age' => 25, 'name' => 'John'], $data[0]);
 
         unlink($tempFile);
     }
@@ -189,7 +189,7 @@ class ColumnsTest extends TestCase
         $data = iterator_to_array($reader->readFile($tempFile));
 
         self::assertCount(1, $data);
-        self::assertSame(['age' => '25', 'email' => 'john@example.com'], $data[0]);
+        self::assertSame(['age' => 25, 'email' => 'john@example.com'], $data[0]);
 
         unlink($tempFile);
     }
@@ -337,8 +337,8 @@ class ColumnsTest extends TestCase
         $data = iterator_to_array($reader->readFile($tempFile));
 
         self::assertCount(2, $data);
-        self::assertSame(['id' => '1', 'name' => 'john', 'email' => 'john@example.com'], $data[0]);
-        self::assertSame(['id' => '2', 'name' => 'jane', 'email' => 'jane@example.com'], $data[1]);
+        self::assertSame(['id' => 1, 'name' => 'john', 'email' => 'john@example.com'], $data[0]);
+        self::assertSame(['id' => 2, 'name' => 'jane', 'email' => 'jane@example.com'], $data[1]);
 
         unlink($tempFile);
     }
@@ -357,7 +357,7 @@ class ColumnsTest extends TestCase
         $data = iterator_to_array($reader->readFile($tempFile));
 
         self::assertCount(1, $data);
-        self::assertSame(['id' => '1', 'name' => 'john', 'email' => 'john@example.com'], $data[0]);
+        self::assertSame(['id' => 1, 'name' => 'john', 'email' => 'john@example.com'], $data[0]);
 
         unlink($tempFile);
     }

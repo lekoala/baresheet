@@ -155,6 +155,7 @@ class Spread
      * must resolve to A..XFD.
      *
      * @param string $context Option name used in exception messages.
+     * @internal
      */
     public static function columnIndex0(int|string $column, string $context = 'column'): int
     {
@@ -188,6 +189,7 @@ class Spread
      * assign a non-string at runtime even though the documented type is string.
      *
      * @param string $context Option name used in exception messages.
+     * @internal
      */
     public static function validateNumberFormat(mixed $format, string $context = 'columnFormats'): string
     {
@@ -914,6 +916,7 @@ class Spread
      * @param ?int $maxSize Null = unlimited.
      * @return string Temp filename, handed over only on success. Caller must unlink it.
      * @throws InvalidDocumentException
+     * @internal
      */
     public static function zipStageEntry(ZipArchive $zip, string $name, ?int $maxSize): string
     {
@@ -986,6 +989,7 @@ class Spread
      * Always drains the queue, even when there is nothing to report.
      *
      * @throws InvalidDocumentException When libxml queued at least one error.
+     * @internal
      */
     public static function throwOnXmlErrors(string $context): void
     {
@@ -1136,6 +1140,7 @@ class Spread
      *
      * @phpstan-assert scalar|\Stringable|DateTimeInterface|\Time\Duration|null $value
      * @throws WriteException
+     * @internal
      */
     public static function assertWritableCell(mixed $value, string $format, string $context): void
     {
@@ -1172,7 +1177,7 @@ class Spread
             return false;
         }
 
-        if (preg_match('/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/', $value) !== 1) {
+        if (preg_match('/^-?(0|[1-9][0-9]*)(\.[0-9]+)?\z/', $value) !== 1) {
             return false;
         }
 
@@ -1247,6 +1252,7 @@ class Spread
      * locales ([Red], [>=100], [$-409]) never trigger a duration classification.
      *
      * @return 'number'|'date'|'datetime'|'time'|'duration'
+     * @internal
      */
     public static function classifyNumberFormat(string $excelFormatCode): string
     {
@@ -1293,11 +1299,7 @@ class Spread
     }
 
     /**
-     * Canonical, deliberately lossy string representation of a native value.
-     *
-     * Used by the stringifyValues compatibility mode to reproduce the CSV-like
-     * strings Baresheet historically returned. Not a formatting engine: it only
-     * needs to be deterministic and stable.
+     * Canonical CSV text for a native spreadsheet value.
      */
     public static function stringifyValue(mixed $value): string
     {
@@ -1321,11 +1323,8 @@ class Spread
         if (is_bool($value)) {
             return $value ? '1' : '0';
         }
-        if ($value === null) {
-            return '';
-        }
-        if (is_string($value)) {
-            return $value;
+        if (is_float($value)) {
+            return self::serializeFloat($value);
         }
         if (is_scalar($value) || $value instanceof \Stringable) {
             return (string) $value;

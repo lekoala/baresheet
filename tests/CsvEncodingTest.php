@@ -256,7 +256,7 @@ class CsvEncodingTest extends TestCase
         // A genuine ISO-8859-1 file whose sample ends on 0xE9 must still detect
         // as single-byte: the following byte (',') proves the trailing byte is
         // not a truncated UTF-8 sequence.
-        $csv = str_repeat('x', 4095) . "\xE9" . ",\xE8\n";
+        $csv = str_repeat('x', 4095) . "\xE9,\xE8\n";
 
         $reader = new CsvReader();
         $reader->outputEncoding = 'UTF-8';

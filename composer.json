@@ -30,7 +30,7 @@
     },
     "require-dev": {
         "ext-iconv": "*",
-        "carthage-software/mago": "1.55",
+        "carthage-software/mago": "1.61",
         "league/csv": "^9.28",
         "openspout/openspout": "^4.24 || ^5.0",
         "phpstan/phpstan": "^2.3",

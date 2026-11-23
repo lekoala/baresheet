@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LeKoala\Baresheet\Tests\Interop;
 
 use DateTime;
+use DateTimeImmutable;
 use LeKoala\Baresheet\OdsWriter;
 use LeKoala\Baresheet\Options;
 use LeKoala\Baresheet\Spread;
@@ -33,8 +34,8 @@ class OpenSpoutInteropTest extends InteropTestCase
             [
                 ['id',    'name',        'amount', 'notes'],
                 ['00123', 'José "Pepe"', 12.5,     "ligne 1\nligne 2"],
-                [42,      'Müller',      0,        ''],
-                [7,       'Jane',        3.14,     ''],
+                ['42',    'Müller',      0,        ''],
+                ['7',     'Jane',        3.14,     ''],
             ],
             $rows,
         );
@@ -81,9 +82,9 @@ class OpenSpoutInteropTest extends InteropTestCase
         self::assertSame(
             [
                 ['id',    'name',        'amount', 'active'],
-                ['00123', 'José "Pepe"', '12.5',   '1'],
-                ['42',    'Müller',      '0',      '0'],
-                ['7',     'Jane',        '3.14',   '1'],
+                ['00123', 'José "Pepe"', 12.5,     true],
+                ['42',    'Müller',      0,        false],
+                ['7',     'Jane',        3.14,     true],
             ],
             $rows,
         );
@@ -140,19 +141,20 @@ class OpenSpoutInteropTest extends InteropTestCase
         $file = $this->tempFile('xlsx');
         $this->writeOpenSpout('xlsx', $file, [
             ['name', 'created'],
-            ['Alice', new \DateTimeImmutable('2026-07-30 14:00:00')],
-            ['Bob', new \DateTimeImmutable('2024-01-15 10:30:00')],
+            ['Alice', new DateTimeImmutable('2026-07-30 14:00:00')],
+            ['Bob', new DateTimeImmutable('2024-01-15 10:30:00')],
         ]);
 
         $rows = $this->readBaresheet($file);
-        self::assertSame(
-            [
-                ['name',  'created'],
-                ['Alice', '2026-07-30 14:00:00'],
-                ['Bob',   '2024-01-15 10:30:00'],
-            ],
-            $rows,
-        );
+        self::assertCount(3, $rows);
+        self::assertSame(['name', 'created'], $rows[0]);
+        foreach ([1 => ['Alice', '2026-07-30 14:00:00'], 2 => ['Bob', '2024-01-15 10:30:00']] as $i => [$name, $date]) {
+            self::assertSame($name, $rows[$i][0]);
+            self::assertInstanceOf(DateTimeImmutable::class, $rows[$i][1]);
+            // OpenSpout may round the serialized Excel day fraction by a few microseconds.
+            $expected = new DateTimeImmutable($date, Spread::utc());
+            self::assertEqualsWithDelta((float) $expected->format('U.u'), (float) $rows[$i][1]->format('U.u'), 0.001);
+        }
         unlink($file);
     }
 
@@ -216,7 +218,7 @@ class OpenSpoutInteropTest extends InteropTestCase
             [
                 ['Patient', '',     'Domaine',    '',       ''],
                 ['ID',      'Nom',  'Date',       'Statut', 'ICD10'],
-                [123,       'Jane', '2026-07-30', 'Actif',  'A01'],
+                ['123',     'Jane', '2026-07-30', 'Actif',  'A01'],
             ],
             $rows,
         );
@@ -303,8 +305,8 @@ class OpenSpoutInteropTest extends InteropTestCase
         self::assertSame(
             [
                 ['name', 'value'],
-                ['Alice', '42'],
-                ['Bob', '3.14'],
+                ['Alice', 42],
+                ['Bob', 3.14],
                 ['Carol', null],
             ],
             $rows,

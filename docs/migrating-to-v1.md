@@ -1,0 +1,37 @@
+# Migrating from 0.9 to 1.0
+
+- XLSX and ODS readers now return native values by default. Numbers are
+  returned as `int` or `float`, booleans as `bool` and dates as
+  `DateTimeImmutable`. Time and duration cells return canonical strings.
+- XLSX and ODS writers now retain numeric-looking PHP strings as spreadsheet
+  text. Pass a PHP number to write a numeric cell.
+
+Enable each option explicitly where needed.
+
+```php
+use LeKoala\Baresheet\Baresheet;
+use LeKoala\Baresheet\Options;
+
+$rows = Baresheet::read('input.ods', new Options(stringifyValues: true));
+Baresheet::write([['42', '0042']], 'output.xlsx', new Options(inferNumericStrings: true));
+```
+
+`stringifyValues: true` now produces [canonical CSV text](value-types.md#canonical-csv-text).
+For example, an ODS timestamp of `2026-08-13T14:30:15` becomes
+`2026-08-13 14:30:15`, `PT36H` becomes `36:00:00`, and blank cells become
+`''`. XLSX numeric cells use their own type and number format, so an unstyled
+number in a date column remains a number before stringification.
+
+`inferNumericStrings: true` restores inference for canonical decimal strings
+within its precision limit. A string like `"42\n"` is always written as text.
+
+## Upgrading spread-compat
+
+The `spread-compat` adapters currently require Baresheet `^0.9`. When
+adding 1.0 support, set `stringifyValues: false` explicitly in both adapters
+to preserve their native-value pass-through contract. Update the XLSX
+`testNativeDates` and `testNativeDurations` expectations to use
+`DateTimeImmutable` for dates and integers for numeric cells. Keep
+`inferNumericStrings: false` explicit in both writers to preserve PHP strings.
+Existing `forceText` and XLSX `columnFormats` checks pass against the 1.0
+defaults.

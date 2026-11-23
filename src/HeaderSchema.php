@@ -188,6 +188,7 @@ final class HeaderSchema
      * @param array<string|int, string|array<array-key, mixed>> $columns
      * @param array<string|int, string|array<array-key, mixed>> $aliases
      * @return array{0: self, 1: ?self} [full schema, selection schema or null when no columns selected]
+     * @internal
      */
     public static function prepare(
         self $schema,
@@ -486,6 +487,7 @@ final class HeaderSchema
     /**
      * @param array<string|int, string|array<array-key, mixed>> $def
      * @return array<int, string[]>
+     * @internal
      */
     public static function normalizePaths(array $def): array
     {

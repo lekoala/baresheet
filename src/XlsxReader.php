@@ -49,16 +49,8 @@ class XlsxReader implements ReaderInterface
     public $headerNormalizer = null;
     /** @var ?int Maximum allowed size for the streamed worksheet, in bytes (null = unlimited). */
     public ?int $maxWorksheetSize = 500_000_000;
-    /**
-     * @var bool If true, values are stringified (CSV-like, lossy). If false,
-     *           readers expose natural PHP value kinds: numbers and booleans are
-     *           typed, dates become DateTimeImmutable, while time and duration
-     *           remain canonical strings.
-     *
-     *           INTERIM DEFAULT: true to preserve BC behavior. Flip to false
-     *           for the 1.0 release together with Options::$stringifyValues.
-     */
-    public bool $stringifyValues = true;
+    /** @var bool If true, return each cell as canonical CSV text. */
+    public bool $stringifyValues = false;
 
     public function __construct(?Options $options = null)
     {
@@ -130,7 +122,6 @@ class XlsxReader implements ReaderInterface
         }
 
         try {
-            $colFormats = [];
             $isDateCache = [];
 
             // Flatten shared strings into a plain array for O(1) index lookup during row parsing.
@@ -151,7 +142,6 @@ class XlsxReader implements ReaderInterface
                     $reader,
                     $sharedStrings,
                     $cellFormats,
-                    $colFormats,
                     $isDateCache,
                     $is1904,
                     $richValues,
@@ -240,7 +230,6 @@ class XlsxReader implements ReaderInterface
     /**
      * @param string[] $sharedStrings
      * @param array<int, ?string> $cellFormats
-     * @param array<int, ?string> $colFormats
      * @param array<string, string> $isDateCache
      * @param array<int, array{string, string}> $richValues `vm` index => [cell type, raw value]
      * @return Generator<int, Row>
@@ -249,7 +238,6 @@ class XlsxReader implements ReaderInterface
         \XMLReader $reader,
         array $sharedStrings,
         array $cellFormats,
-        array $colFormats,
         array $isDateCache,
         bool $is1904,
         array $richValues,
@@ -422,7 +410,6 @@ class XlsxReader implements ReaderInterface
                             $v = $sharedStrings[$idx];
                         }
 
-                        $excelFormat = null;
                         $classification = null;
                         if ($s !== '') {
                             $excelFormat = $cellFormats[(int) $s] ?? null;
@@ -434,28 +421,7 @@ class XlsxReader implements ReaderInterface
                             }
                         }
 
-                        if ($t === 'n' && is_numeric($v)) {
-                            // Legacy stringify mode may inherit a date/time/duration
-                            // classification from a previous cell in the same column
-                            // (benign there). Native mode never does: an unstyled
-                            // numeric cell must stay a number, not become a date.
-                            if ($excelFormat === null && $this->stringifyValues) {
-                                $classification = $colFormats[$col] ?? null;
-                            }
-                        }
-
-                        if ($classification !== null && !isset($colFormats[$col])) {
-                            $colFormats[$col] = $classification;
-                        }
-
-                        if ($this->stringifyValues) {
-                            if ($classification !== null && $classification !== 'number') {
-                                $v = Spread::excelDateToString($v, null, $is1904);
-                            }
-                            $value = $v;
-                        } else {
-                            $value = $this->decodeTypedCell($t, $v, $classification, $is1904);
-                        }
+                        $value = $this->decodeTypedCell($t, $v, $classification, $is1904);
 
                         if ($value !== '' && $value !== null) {
                             $isEmpty = false;
@@ -494,10 +460,7 @@ class XlsxReader implements ReaderInterface
 
             // Auto-detection: slide window until requiredColumns match
             if ($autoScanning) {
-                $autoWindow[] = array_map(
-                    static fn(mixed $cell): string => $cell === null ? '' : Spread::stringifyValue($cell),
-                    $rowData,
-                );
+                $autoWindow[] = array_map(Spread::stringifyValue(...), $rowData);
                 if (count($autoWindow) > $this->headerRows) {
                     array_shift($autoWindow);
                 }
@@ -537,11 +500,7 @@ class XlsxReader implements ReaderInterface
 
             if ($this->assoc) {
                 if ($schema === null) {
-                    $headerNames = [];
-                    foreach ($rowData as $v) {
-                        $headerNames[] = $v === null ? '' : Spread::stringifyValue($v);
-                    }
-                    $headerRowsBuffer[] = $headerNames;
+                    $headerRowsBuffer[] = array_map(Spread::stringifyValue(...), $rowData);
 
                     if (count($headerRowsBuffer) < $this->headerRows) {
                         continue;
@@ -561,11 +520,7 @@ class XlsxReader implements ReaderInterface
                         : [];
                     continue;
                 }
-                if ($selectionSchema !== null) {
-                    $rowData = $selectionSchema->mapRow(array_slice($rowData, 0, $totalColumns));
-                } else {
-                    $rowData = $schema->mapRow(array_slice($rowData, 0, $totalColumns));
-                }
+                $rowData = array_slice($rowData, 0, $totalColumns);
             } else {
                 if ($totalColumns === null) {
                     $totalColumns = count($rowData);
@@ -585,7 +540,10 @@ class XlsxReader implements ReaderInterface
                 continue;
             }
 
-            yield $rowData;
+            if ($this->stringifyValues) {
+                $rowData = array_map(Spread::stringifyValue(...), $rowData);
+            }
+            yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
             $yieldCount++;
             if ($this->limit !== null && ($yieldCount - $this->offset) >= $this->limit) {
                 return;
@@ -600,7 +558,7 @@ class XlsxReader implements ReaderInterface
     }
 
     /**
-     * Decode a raw cell into its semantic PHP value (native, non-stringified mode).
+     * Decode a raw cell into its semantic PHP value.
      *
      * @param ?string $classification 'number'|'date'|'datetime'|'time'|'duration'|null
      */

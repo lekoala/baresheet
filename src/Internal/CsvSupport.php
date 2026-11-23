@@ -15,6 +15,8 @@ use LogicException;
  * Kept out of {@see \LeKoala\Baresheet\Spread} so a CSV-only code path does not
  * load Spread's full 1500-line surface (dates, durations, ZIP, XML, columns…).
  * Spread keeps its public methods and delegates here, preserving BC.
+ *
+ * @internal
  */
 final class CsvSupport
 {

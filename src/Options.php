@@ -72,23 +72,15 @@ class Options
         public array $aliases = [],
         // ─── Value semantics ──────────────────────
         /**
-         * @var bool If true, XLSX/ODS readers return legacy CSV-like strings.
-         *           If false, readers expose natural PHP value kinds: numbers and
-         *           booleans are typed, dates become DateTimeImmutable, while time
-         *           and duration remain canonical strings.
-         *
-         *           INTERIM DEFAULT: currently true to preserve BC behavior. Flip to false
-         *           for the 1.0 release, together with Options::$inferNumericStrings.
+         * @var bool If true, XLSX/ODS readers return canonical CSV text for each cell.
+         *           By default they return native values where available.
          */
-        public bool $stringifyValues = true,
+        public bool $stringifyValues = false,
         /**
-         * @var bool If true, writers infer numeric cells from canonically numeric strings
-         *           (legacy behavior). If false, a PHP string always means spreadsheet text.
-         *
-         *           INTERIM DEFAULT: currently true to preserve BC behavior. Flip to false
-         *           for the 1.0 release, together with Options::$stringifyValues.
+         * @var bool If true, XLSX/ODS writers infer numeric cells from canonical
+         *           decimal strings. By default PHP strings are written as text.
          */
-        public bool $inferNumericStrings = true,
+        public bool $inferNumericStrings = false,
         /**
          * @var bool If true, XLSX/ODS writers store every non-empty value as
          *           spreadsheet text. Null and empty strings remain empty cells.

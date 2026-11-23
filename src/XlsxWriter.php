@@ -63,14 +63,8 @@ class XlsxWriter implements WriterInterface
      * @var string[]
      */
     public array $headers = [];
-    /**
-     * @var bool If true, canonically numeric strings are written as numeric cells
-     *           (legacy behavior). If false, a PHP string always means spreadsheet text.
-     *
-     *           INTERIM DEFAULT: true to preserve BC behavior. Flip to false
-     *           for the 1.0 release together with Options::$inferNumericStrings.
-     */
-    public bool $inferNumericStrings = true;
+    /** @var bool If true, infer numeric cells from canonical decimal strings. */
+    public bool $inferNumericStrings = false;
     /** @var bool If true, every non-empty value is stored as spreadsheet text. */
     public bool $forceText = false;
 
@@ -427,7 +421,7 @@ class XlsxWriter implements WriterInterface
                     if (is_float($value) && !is_finite($value)) {
                         throw new WriteException('Cannot write a non-finite numeric value');
                     }
-                    $strValue = is_float($value) ? Spread::serializeFloat($value) : Spread::stringifyValue($value);
+                    $strValue = Spread::stringifyValue($value);
                     [$textXml, $vl] = $this->buildTextCell(
                         $strValue,
                         $cn,
