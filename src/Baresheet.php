@@ -29,7 +29,8 @@ class Baresheet
     private const EXT_ODS = 'ods';
 
     /**
-     * Read a file, auto-detecting format from extension.
+     * Read a file, auto-detecting format from extension. XLSX/ODS values are
+     * canonical text unless Options::$stringifyValues is explicitly false.
      *
      * @return Generator<mixed>
      * @throws UnsupportedFormatException If the format can't be determined or isn't supported.
@@ -39,12 +40,13 @@ class Baresheet
         Spread::isSafePath($filename);
         $ext = self::getExtension($filename);
         $reader = self::getReader($ext);
-        $options?->applyTo($reader);
+        self::applyFacadeReadOptions($reader, $options);
         return $reader->readFile($filename);
     }
 
     /**
      * Read from a raw string, detecting format from content bytes or explicit ext.
+     * XLSX/ODS values are canonical text unless Options::$stringifyValues is explicitly false.
      *
      * @param string|null $ext  Force extension ('csv', 'xlsx', or 'ods'). Auto-detects if null.
      * @return Generator<mixed>
@@ -54,7 +56,7 @@ class Baresheet
     {
         $ext ??= Spread::getExtensionForContent($contents);
         $reader = self::getReader($ext);
-        $options?->applyTo($reader);
+        self::applyFacadeReadOptions($reader, $options);
         return $reader->readString($contents);
     }
 
@@ -143,6 +145,28 @@ class Baresheet
             self::EXT_ODS => new OdsWriter(),
             default => throw new UnsupportedFormatException("Unsupported format: {$ext}"),
         };
+    }
+
+    /**
+     * Facade reads normalize spreadsheet cells to canonical text unless the
+     * caller explicitly opts into native values. Concrete readers keep their
+     * native-by-default contract.
+     */
+    private static function applyFacadeReadOptions(ReaderInterface $reader, ?Options $options): void
+    {
+        if (
+            (
+                $options === null
+                || $options->stringifyValues === null
+            )
+            && (
+                $reader instanceof XlsxReader
+                || $reader instanceof OdsReader
+            )
+        ) {
+            $reader->stringifyValues = true;
+        }
+        $options?->applyTo($reader);
     }
 
     protected static function getExtension(string $filename): string

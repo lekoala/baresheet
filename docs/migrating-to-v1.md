@@ -1,8 +1,10 @@
 # Migrating from 0.9 to 1.0
 
-- XLSX and ODS readers now return native values by default. Numbers are
+- Concrete XLSX and ODS readers now return native values by default. Numbers are
   returned as `int` or `float`, booleans as `bool` and dates as
   `DateTimeImmutable`. Time and duration cells return canonical strings.
+  `Baresheet::read()` and `Baresheet::readString()` keep a format-agnostic
+  canonical-text default; pass `stringifyValues: false` for native values there.
 - XLSX and ODS writers now retain numeric-looking PHP strings as spreadsheet
   text. Pass a PHP number to write a numeric cell.
 - CSV writing now uses the same associative-row contract as XLSX and ODS. The
@@ -29,12 +31,12 @@ Enable each option explicitly where needed.
 use LeKoala\Baresheet\Baresheet;
 use LeKoala\Baresheet\Options;
 
-$rows = Baresheet::read('input.ods', new Options(stringifyValues: true));
+$rows = Baresheet::read('input.ods', new Options(stringifyValues: false));
 Baresheet::write([['42', '0042']], 'output.xlsx', new Options(inferNumericStrings: true));
 ```
 
-`stringifyValues: true` now produces [canonical CSV text](value-types.md#canonical-csv-text).
-For example, an ODS timestamp of `2026-08-13T14:30:15` becomes
+`stringifyValues: true` produces [canonical CSV text](value-types.md#canonical-csv-text)
+and is the facade-read default. For example, an ODS timestamp of `2026-08-13T14:30:15` becomes
 `2026-08-13 14:30:15`, `PT36H` becomes `36:00:00`, and blank cells become
 `''`. XLSX numeric cells use their own type and number format, so an unstyled
 number in a date column remains a number before stringification.

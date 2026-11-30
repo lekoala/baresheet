@@ -71,10 +71,11 @@ class Options
         public array $aliases = [],
         // ─── Value semantics ──────────────────────
         /**
-         * @var bool If true, XLSX/ODS readers return canonical CSV text for each cell.
-         *           By default they return native values where available.
+         * @var ?bool If true, XLSX/ODS readers return canonical CSV text for each cell.
+         *            Null inherits the calling context: true for Baresheet::read()/readString(),
+         *            false for concrete readers and Baresheet::getReader().
          */
-        public bool $stringifyValues = false,
+        public ?bool $stringifyValues = null,
         /**
          * @var bool If true, XLSX/ODS writers infer numeric cells from canonical
          *           decimal strings. By default PHP strings are written as text.
@@ -251,11 +252,15 @@ class Options
     }
 
     /**
-     * Copy matching properties to the target object.
+     * Copy matching properties to the target object. A null stringifyValues
+     * is contextual and leaves the target's current value untouched.
      */
     public function applyTo(object $target): void
     {
         foreach (get_object_vars($this) as $k => $v) {
+            if ($k === 'stringifyValues' && $v === null) {
+                continue;
+            }
             if (property_exists($target, $k)) {
                 $target->$k = $v;
             }

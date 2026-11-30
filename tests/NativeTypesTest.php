@@ -196,7 +196,7 @@ class NativeTypesTest extends TestCase
         $largeNumber = PHP_INT_SIZE === 8 ? 123_456_789_012_345 : 123_456_789_012_345.0;
         self::assertSame(
             [[42, -12.5, $largeNumber, ...$text]],
-            iterator_to_array(Baresheet::readString($spreadsheet, $ext)),
+            iterator_to_array(Baresheet::readString($spreadsheet, $ext, new Options(stringifyValues: false))),
         );
     }
 

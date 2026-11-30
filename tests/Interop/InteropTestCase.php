@@ -113,6 +113,8 @@ abstract class InteropTestCase extends BaseTestCase
      */
     protected function readBaresheet(string $file, ?Options $options = null): array
     {
+        $options = clone ($options ?? new Options());
+        $options->stringifyValues ??= false;
         return iterator_to_array(Baresheet::read($file, $options));
     }
 

@@ -208,6 +208,43 @@ class BaresheetTest extends TestCase
         Baresheet::getReader('pdf');
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function spreadsheetFormats(): iterable
+    {
+        yield 'XLSX' => ['xlsx'];
+        yield 'ODS' => ['ods'];
+    }
+
+    #[DataProvider('spreadsheetFormats')]
+    public function testFacadeReadsStringifyByDefaultWhileReadersStayNative(string $format): void
+    {
+        $native = [[42, true, '42']];
+        $stringified = [['42', '1', '42']];
+        $contents = Baresheet::writeString($native, $format);
+
+        self::assertSame($stringified, iterator_to_array(Baresheet::readString($contents, $format)));
+        self::assertSame($stringified, iterator_to_array(Baresheet::readString($contents, $format, new Options())));
+        self::assertSame(
+            $stringified,
+            iterator_to_array(Baresheet::readString($contents, $format, new Options(stringifyValues: true))),
+        );
+        self::assertSame(
+            $native,
+            iterator_to_array(Baresheet::readString($contents, $format, new Options(stringifyValues: false))),
+        );
+
+        $file = $this->tempFile($format);
+        Baresheet::write($native, $file);
+        self::assertSame($stringified, iterator_to_array(Baresheet::read($file)));
+        unlink($file);
+
+        $reader = Baresheet::getReader($format);
+        self::assertFalse($reader->stringifyValues);
+        (new Options())->applyTo($reader);
+        self::assertFalse($reader->stringifyValues);
+        self::assertSame($native, iterator_to_array($reader->readString($contents)));
+    }
+
     public function testWriteStreamCsv(): void
     {
         $stream = Baresheet::writeStream([['A', 'B'], ['1', '2']], 'csv');

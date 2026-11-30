@@ -25,7 +25,7 @@ class ColumnsTest extends TestCase
     {
         $rows = [['id', 'email'], ['1', null], [], ['2', 'john@example.com']];
         $contents = Baresheet::writeString($rows, $format);
-        $options = new Options(assoc: true, columns: ['email'], skipEmptyLines: true);
+        $options = new Options(assoc: true, columns: ['email'], skipEmptyLines: true, stringifyValues: false);
 
         $data = iterator_to_array(Baresheet::readString($contents, $format, $options));
 

@@ -216,6 +216,10 @@ class OptionsTest extends TestCase
         $opts->applyTo($target);
 
         foreach (get_object_vars($opts) as $k => $v) {
+            if ($k === 'stringifyValues' && $v === null) {
+                self::assertTrue($target->$k, 'null stringifyValues inherits the target context');
+                continue;
+            }
             self::assertEquals($v, $target->$k, "Property {$k} was not correctly copied");
         }
 
@@ -225,6 +229,22 @@ class OptionsTest extends TestCase
             get_object_vars($minimalTarget),
             "Properties should not be added to target if they don't exist",
         );
+    }
+
+    public function testNullStringifyValuesInheritsTargetContext(): void
+    {
+        $target = new class {
+            public bool $stringifyValues = true;
+        };
+
+        (new Options())->applyTo($target);
+        self::assertTrue($target->stringifyValues);
+
+        (new Options(stringifyValues: false))->applyTo($target);
+        self::assertFalse($target->stringifyValues);
+
+        (new Options(stringifyValues: true))->applyTo($target);
+        self::assertTrue($target->stringifyValues);
     }
 
     public function testInvalidOffsetThrows(): void
