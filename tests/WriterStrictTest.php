@@ -224,4 +224,33 @@ class WriterStrictTest extends TestCase
             ]));
         }
     }
+
+    public function testNullHierarchicalGroupsRemainPermissiveWhenNotStrict(): void
+    {
+        foreach (self::writers() as $format => $writer) {
+            $writer->headers = ['User' => ['FirstName', 'LastName']];
+            try {
+                self::assertNotSame('', $writer->writeString([['User' => null]]));
+            } catch (WriteException $e) {
+                self::fail($format . ' rejected a null hierarchical group: ' . $e->getMessage());
+            }
+        }
+    }
+
+    public function testStrictRejectsUnknownEmptyHierarchicalGroups(): void
+    {
+        foreach (self::writers() as $format => $writer) {
+            $writer->strict = true;
+            $writer->headers = ['User' => ['FirstName', 'LastName']];
+            try {
+                $writer->writeString([[
+                    'User' => ['FirstName' => 'Alice', 'LastName' => 'Doe'],
+                    'Extra' => [],
+                ]]);
+                self::fail($format . ' should reject an unknown empty group');
+            } catch (WriteException $e) {
+                self::assertStringContainsString('unknown columns: Extra', $e->getMessage(), $format);
+            }
+        }
+    }
 }

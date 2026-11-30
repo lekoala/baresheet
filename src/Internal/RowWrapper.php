@@ -142,7 +142,7 @@ final class RowWrapper
             $expected[implode("\0", $path)] = $path;
         }
         $actual = [];
-        self::collectAssociativePaths($row, [], $actual);
+        self::collectAssociativePaths($row, [], $actual, $expected, self::schemaPathPrefixes($expected));
 
         $missing = array_diff_key($expected, $actual);
         $unknown = array_diff_key($actual, $expected);
@@ -181,7 +181,7 @@ final class RowWrapper
             $expected[implode("\0", $path)] = $path;
         }
         $actual = [];
-        self::collectAssociativePaths($row, [], $actual);
+        self::collectAssociativePaths($row, [], $actual, $expected, self::schemaPathPrefixes($expected));
         $unknown = array_diff_key($actual, $expected);
         if ($unknown !== []) {
             throw new WriteException(
@@ -195,17 +195,52 @@ final class RowWrapper
      * @param array<int|string, mixed> $row
      * @param string[] $prefix
      * @param array<string, string[]> $paths
+     * @param array<string, string[]> $expected
+     * @param array<string, true> $expectedPrefixes
      */
-    private static function collectAssociativePaths(array $row, array $prefix, array &$paths): void
-    {
+    private static function collectAssociativePaths(
+        array $row,
+        array $prefix,
+        array &$paths,
+        array $expected,
+        array $expectedPrefixes,
+    ): void {
         foreach ($row as $key => $value) {
             $path = [...$prefix, (string) $key];
+            $pathKey = implode("\0", $path);
             if (is_array($value)) {
-                self::collectAssociativePaths($value, $path, $paths);
+                if ($value === []) {
+                    if (!isset($expectedPrefixes[$pathKey])) {
+                        $paths[$pathKey] = $path;
+                    }
+                    continue;
+                }
+                /** @var array<int|string, mixed> $value */
+                self::collectAssociativePaths($value, $path, $paths, $expected, $expectedPrefixes);
                 continue;
             }
-            $paths[implode("\0", $path)] = $path;
+            if ($value === null && isset($expectedPrefixes[$pathKey]) && !isset($expected[$pathKey])) {
+                // A null group means all its declared children are absent; it is
+                // not an unknown terminal column.
+                continue;
+            }
+            $paths[$pathKey] = $path;
         }
+    }
+
+    /**
+     * @param array<string, string[]> $paths
+     * @return array<string, true>
+     */
+    private static function schemaPathPrefixes(array $paths): array
+    {
+        $prefixes = [];
+        foreach ($paths as $path) {
+            for ($length = 1, $max = count($path); $length < $max; $length++) {
+                $prefixes[implode("\0", array_slice($path, 0, $length))] = true;
+            }
+        }
+        return $prefixes;
     }
 
     /** @param string[] $path */
