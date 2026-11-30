@@ -45,6 +45,8 @@ options and `MIMETYPE`.
 | `Value\DurationValue` | Constructor, read-only properties, canonical string form       |
 
 See the [options table](../README.md#options) for defaults and format support.
+`Options::$stringifyValues` is nullable: `null` means canonical text for facade
+reads and native values for concrete readers/`Baresheet::getReader()`.
 
 ## Exceptions
 

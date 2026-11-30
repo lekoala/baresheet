@@ -43,6 +43,8 @@ Baresheet::write($data, 'output.xlsx');
 
 That's it. The `Baresheet` facade always creates a fresh reader/writer, applies the options, and reads/writes once.
 
+The value contract is intentionally layered: **format-agnostic at the facade level, native values at the reader level, explicit types when writing**.
+
 ## Why Baresheet?
 
 |                              | CSV | XLSX | ODS |
@@ -58,7 +60,7 @@ That's it. The `Baresheet` facade always creates a fresh reader/writer, applies 
 - **Low memory** — ~0.15 MB for CSV, ~0.7 MB peak reading or ~1.3 MB writing 50,000 XLSX rows (see [Performance](#performance)).
 - **No runtime Composer dependencies** — only PHP core extensions; XLSX/ODS packaging uses an internal ZIP writer.
 - **Pragmatic headers** — required columns, selection, aliases, injected and hierarchical headers, header discovery, normalization, and strict mode ([docs/headers.md](docs/headers.md)).
-- **Native values** — in XLSX/ODS, numbers, booleans, and dates come back as real PHP types, not strings; CSV is textual by nature ([Native values](#native-values)).
+- **Native values** — direct XLSX/ODS readers return numbers, booleans, and dates as real PHP types, not strings; CSV is textual by nature ([Native values](#native-values)).
 
 ## Core API
 
@@ -75,6 +77,8 @@ $string = Baresheet::writeString($data, 'csv');                 // to string
 $stream = Baresheet::writeStream($data, 'xlsx');                // to resource
 Baresheet::output($data, 'report.xlsx');                        // to browser download
 ```
+
+For XLSX/ODS, `Baresheet::read()` and `Baresheet::readString()` return canonical CSV text by default so one-shot format conversion is uniform. Pass `new Options(stringifyValues: false)` to the facade for native values. `Baresheet::getReader()` and the concrete readers remain native by default.
 
 ### Direct readers/writers
 
@@ -133,7 +137,7 @@ $opts->applyTo($reader); // full IDE autocomplete, reconfigures an existing inst
 | `requiredColumns`     | string[]\|array<string\|int,string\|array> | `[]`        | Read (All)                |
 | `columns`             | string[]\|array<string\|int,string\|array> | `[]`        | Read (All)                |
 | `aliases`             | array<string\|int,string\|array>           | `[]`        | Read (All)                |
-| `stringifyValues`     | bool                                       | `false`     | Read (XLSX, ODS)          |
+| `stringifyValues`     | ?bool                                      | `null`      | Read (XLSX, ODS)          |
 | `inferNumericStrings` | bool                                       | `false`     | Write (XLSX, ODS)         |
 | `forceText`           | bool                                       | `false`     | Write (XLSX, ODS)         |
 | `separator`           | string                                     | `"auto"`    | Read (CSV)                |
@@ -228,12 +232,15 @@ try {
 
 ## Native Values
 
-XLSX and ODS readers preserve native spreadsheet value kinds by default. Set
-`stringifyValues: true` to read each cell as canonical CSV text. On write,
+Concrete XLSX and ODS readers preserve native spreadsheet value kinds by default.
+The facade uses `stringifyValues: true` by default for `Baresheet::read()` and
+`Baresheet::readString()` so format-agnostic rows are canonical text; pass
+`stringifyValues: false` explicitly for native values. `Options::$stringifyValues`
+is `null` by default and inherits that calling context. On write,
 `inferNumericStrings: true` enables optional numeric inference for strings.
 See the [1.0 migration guide](docs/migrating-to-v1.md) if you rely on the 0.9 defaults.
 
-With the default `stringifyValues: false`, the readers return the following values.
+With `stringifyValues: false`, the readers return the following values.
 
 | Spreadsheet   | PHP                                    |
 |---------------|----------------------------------------|

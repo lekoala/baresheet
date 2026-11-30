@@ -49,7 +49,7 @@ class XlsxTest extends TestCase
     public function testReadGoogleSheetsExport(): void
     {
         $file = __DIR__ . '/data/iris-google-doc.xlsx';
-        $rows = iterator_to_array(Baresheet::read($file, new Options(limit: 2)));
+        $rows = iterator_to_array(Baresheet::read($file, new Options(limit: 2, stringifyValues: false)));
         self::assertSame(
             [
                 ['Sepal.Length', 'Sepal.Width', 'Petal.Length', 'Petal.Width', 'Species'],

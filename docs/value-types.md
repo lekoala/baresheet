@@ -1,7 +1,9 @@
 # Value Types
 
-Baresheet reads XLSX and ODS using native PHP values by default
-(`stringifyValues: false`).
+Concrete XLSX and ODS readers use native PHP values by default
+(`stringifyValues: false`). The `Baresheet::read()` and `Baresheet::readString()`
+facade methods default to canonical text instead; pass `stringifyValues: false`
+explicitly when using the facade and native values are required.
 
 ## Reading
 
@@ -25,7 +27,8 @@ format encodes the cell or represents a gap in a row.
 `new Options(stringifyValues: true)` makes XLSX and ODS readers decode each
 cell as usual and return the text Baresheet uses for CSV exports of the
 decoded value, regardless of display choices such as currency symbols,
-percentages, thousands separators and custom date patterns.
+percentages, thousands separators and custom date patterns. This is the default
+context for facade reads, while concrete readers default to native values.
 
 | Decoded value                 | Text                    |
 |-------------------------------|-------------------------|
