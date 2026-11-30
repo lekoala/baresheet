@@ -118,6 +118,20 @@ class SpreadNativeTest extends TestCase
         self::assertSame('2023-10-15 12:29:59.999997', $imprecise->format('Y-m-d H:i:s.u'));
     }
 
+    public function testParseIsoDatePreservesCivilTimeOutsideUtcDefaultTimezone(): void
+    {
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('America/New_York');
+        try {
+            $parsed = Spread::parseIsoDate('2026-03-08T02:30:00Z');
+            self::assertNotNull($parsed);
+            self::assertSame('2026-03-08 02:30:00.000000', $parsed->format('Y-m-d H:i:s.u'));
+            self::assertSame('+00:00', $parsed->format('P'));
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+    }
+
     #[DataProvider('isoDateProvider')]
     public function testParseIsoDate(string $value, ?string $expected): void
     {
@@ -137,6 +151,7 @@ class SpreadNativeTest extends TestCase
         return [
             'date only' => ['1976-11-22', '1976-11-22 00:00:00.000000'],
             'datetime' => ['1976-11-22T08:30:00', '1976-11-22 08:30:00.000000'],
+            'datetime space separator' => ['1976-11-22 08:30:00', '1976-11-22 08:30:00.000000'],
             'datetime utc' => ['1976-11-22T08:30:00Z', '1976-11-22 08:30:00.000000'],
             'datetime offset civil kept' => ['1976-11-22T08:30:00+02:00', '1976-11-22 08:30:00.000000'],
             'datetime fraction' => ['1976-11-22T08:30:00.123456Z', '1976-11-22 08:30:00.123456'],

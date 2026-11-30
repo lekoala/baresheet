@@ -13,7 +13,7 @@ class CsvResilienceTest extends TestCase
     public function testBackslashEnding(): void
     {
         $data = [
-            ['field1' => 'foo\\', 'field2' => 'bar'],
+            ['foo\\', 'bar'],
         ];
         $writer = new CsvWriter();
         $csv = $writer->writeString($data);
@@ -29,7 +29,7 @@ class CsvResilienceTest extends TestCase
     public function testBackslashBeforeQuote(): void
     {
         $data = [
-            ['field1' => 'foo\\"', 'field2' => 'bar'],
+            ['foo\\"', 'bar'],
         ];
         $writer = new CsvWriter();
         $csv = $writer->writeString($data);

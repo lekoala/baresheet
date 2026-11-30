@@ -16,9 +16,8 @@ class Options
          */
         public bool $assoc = false,
         /**
-         * @var bool Reader option: enforce strict row width matching the header count.
-         *           CsvWriter additionally honours it to reject ragged list rows;
-         *           XLSX/ODS writers ignore it.
+         * @var bool Enforce strict row shapes. Readers require rows to match the header width;
+         *           CSV/XLSX/ODS writers validate positional widths or associative schema keys.
          */
         public bool $strict = false,
         /**
@@ -33,11 +32,11 @@ class Options
         public int $offset = 0,
         /** @var ?int Maximum number of rows to read. */
         public ?int $limit = null,
-        /** @var ?string Directory path for temporary files during extraction/creation. */
+        /** @var ?string Directory path used by XLSX/ODS writers for staged temporary files. */
         public ?string $tempPath = null,
         // ─── Headers / schema ─────────────────────
         /**
-         * @var string[] Predefined headers to use for reading or writing.
+         * @var array<string|int, string|array<array-key, mixed>> Predefined flat or hierarchical headers.
          */
         public array $headers = [],
         /** @var int Number of consecutive rows that define the header (1 = flat, >1 = hierarchical). */
@@ -60,9 +59,9 @@ class Options
          *                                      non-empty header cells only.
          */
         public $headerNormalizer = null,
-        /** @var string[] Required column names that must exist in the header row. */
+        /** @var array<string|int, string|array<array-key, mixed>> Required flat or nested column paths. */
         public array $requiredColumns = [],
-        /** @var string[] Columns to extract (selects and reorders). Empty = all columns. */
+        /** @var array<string|int, string|array<array-key, mixed>> Flat or nested column paths to extract (selects and reorders). Empty = all columns. */
         public array $columns = [],
         /**
          * @var array<string|int, string|array<array-key, mixed>> Column aliases for renaming.

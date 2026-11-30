@@ -738,4 +738,85 @@ class TransformTest extends TestCase
         self::assertNotSame($date, $result[0]['created']);
         self::assertSame('2024-01-15 10:30:00', $result[0]['created']->format('Y-m-d H:i:s'));
     }
+
+    public function testCastStrictIntAcceptsLeadingZerosAndRejectsNonIntegerLexemes(): void
+    {
+        $result = iterator_to_array(Transform::castStrict([['qty' => '0042']], ['qty' => 'int']));
+        self::assertSame(42, $result[0]['qty']);
+
+        foreach (['12.9', '1e3', ' 42', '42 '] as $value) {
+            try {
+                iterator_to_array(Transform::castStrict([['qty' => $value]], ['qty' => 'int']));
+                self::fail('Expected non-integer lexeme to be rejected: ' . $value);
+            } catch (InvalidRowException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testCastStrictIntRejectsFractionalAndOutOfRangeValues(): void
+    {
+        foreach ([12.9, (string) PHP_INT_MAX . '0'] as $value) {
+            try {
+                iterator_to_array(Transform::castStrict([['qty' => $value]], ['qty' => 'int']));
+                self::fail('Expected integer overflow/fraction to be rejected');
+            } catch (InvalidRowException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        $result = iterator_to_array(Transform::castStrict([['qty' => 12.0]], ['qty' => 'int']));
+        self::assertSame(12, $result[0]['qty']);
+    }
+
+    public function testCastStrictFloatAcceptsExponentsAndRejectsWhitespace(): void
+    {
+        $result = iterator_to_array(Transform::castStrict([['price' => '1e3']], ['price' => 'float']));
+        self::assertSame(1000.0, $result[0]['price']);
+
+        try {
+            iterator_to_array(Transform::castStrict([['price' => ' 1.5']], ['price' => 'float']));
+            self::fail('Expected whitespace-padded float to be rejected');
+        } catch (InvalidRowException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
+    public function testCastStrictDateUsesIsoCalendarValidation(): void
+    {
+        $result = iterator_to_array(Transform::castStrict(
+            [['created' => '2026-08-13 14:30:15'], ['created' => '2026-08-13T14:30:15Z']],
+            ['created' => 'date'],
+        ));
+        self::assertSame('2026-08-13 14:30:15', $result[0]['created']->format('Y-m-d H:i:s'));
+        self::assertSame('2026-08-13 14:30:15', $result[1]['created']->format('Y-m-d H:i:s'));
+
+        $offsetResult = iterator_to_array(Transform::castStrict(
+            [['created' => '2026-08-13T14:30:15+02:00']],
+            ['created' => 'date'],
+        ));
+        self::assertSame(
+            '2026-08-13 12:30:15',
+            $offsetResult[0]['created']->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        );
+
+        foreach (['2026-02-30', 'next Thursday', '12/31/2026'] as $value) {
+            try {
+                iterator_to_array(Transform::castStrict([['created' => $value]], ['created' => 'date']));
+                self::fail('Expected invalid/non-ISO date to be rejected: ' . $value);
+            } catch (InvalidRowException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testCastStrictDateIsEffectivelyNullable(): void
+    {
+        $result = iterator_to_array(Transform::castStrict(
+            [['created' => null], ['created' => '']],
+            ['created' => 'date'],
+        ));
+        self::assertNull($result[0]['created']);
+        self::assertNull($result[1]['created']);
+    }
 }

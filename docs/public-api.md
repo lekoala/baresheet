@@ -63,17 +63,12 @@ See the [options table](../README.md#options) for defaults and format support.
 - Workbook inspection and coordinates use `getExtensionForContent`,
   `getProperties`, `getSheetNames`, `columnIndex`, `columnLetter` and
   `cellAddress`.
-- Numeric and text conversion use `isNumericCellValue`, `parseNumericValue`,
-  `serializeFloat` and `stringifyValue`.
+- Canonical text conversion uses `stringifyValue`.
 - Temporal conversion uses `utc`, `parseIsoDate`, `excelDateToString`,
   `excelDateToImmutable`, `dateToExcel`, `isDateTimeFormatCode`,
   `excelTimeToTimeValue`, `excelTimeToString`, `timeToExcel`,
   `stringifyDuration`, `durationToSerial` and `durationSerialToString`.
-- Stream and path helpers include `getTempFilename`, `getMaxMemTempStream`,
-  `getInputStream`, `getOutputStream`, `isSafePath`, `ensureExtension`
-  and `outputHeaders`.
-- Document helpers include `zipError`, `zipGetData`, `safeXml`,
-  `escapeXml`, `escapeXmlAttr` and `validateSheetName`.
+- Sheet validation uses `validateSheetName`.
 
 Types in `LeKoala\Baresheet\Internal` and members tagged `@internal` may change
 between releases. This applies even when PHP visibility allows direct calls.

@@ -37,6 +37,8 @@ class XlsxWriter implements WriterInterface
     public bool|string $sheetProtection = false;
     public string|int|null $sheet = null;
     public bool $boldHeaders = false;
+    /** @var bool If true, rows must exactly match the active header shape. */
+    public bool $strict = false;
     public bool $stream = true;
     public bool $sharedStrings = false;
     public bool $autoWidth = false;
@@ -59,9 +61,7 @@ class XlsxWriter implements WriterInterface
     /** @var ?string Rows repeated at the top of each printed page, e.g. '1' or '1:2'. */
     public ?string $printTitleRows = null;
     public ?string $tempPath = null;
-    /**
-     * @var string[]
-     */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $headers = [];
     /** @var bool If true, infer numeric cells from canonical decimal strings. */
     public bool $inferNumericStrings = false;
@@ -104,7 +104,6 @@ class XlsxWriter implements WriterInterface
     public function writeFile(iterable $data, string $filename): bool
     {
         Spread::isSafePath($filename);
-        $filename = Spread::ensureExtension($filename, 'xlsx');
         return $this->buildFile($data, $filename);
     }
 
@@ -386,7 +385,12 @@ class XlsxWriter implements WriterInterface
             }
         }
         $sheetName = is_string($this->sheet) ? $this->sheet : 'Sheet1';
-        $wrappedData = RowWrapper::wrapRows($data, $headerSchema, $sheetName);
+        $wrappedData = RowWrapper::wrapRows(
+            $data,
+            $headerSchema,
+            "sheet '{$sheetName}'",
+            $this->strict,
+        );
 
         foreach ($wrappedData as $dataRow) {
             $r++;

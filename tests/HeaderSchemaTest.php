@@ -187,7 +187,6 @@ class HeaderSchemaTest extends TestCase
         // Use reflection to explicitly set physIndices
         $reflection = new \ReflectionClass($schema);
         $prop = $reflection->getProperty('physIndices');
-        $prop->setAccessible(true);
         $prop->setValue($schema, [2, 0, 1]); // A maps to index 2, B to 0, C to 1
 
         $result = $schema->flattenRow(['val_b', 'val_c', 'val_a']);
@@ -201,7 +200,6 @@ class HeaderSchemaTest extends TestCase
         // Use reflection to explicitly set physIndices
         $reflection = new \ReflectionClass($schema);
         $prop = $reflection->getProperty('physIndices');
-        $prop->setAccessible(true);
         $prop->setValue($schema, [2, 0, 1]);
 
         $result = $schema->flattenRow([]);

@@ -27,3 +27,6 @@
 /phpstan.neon.dist export-ignore
 /phpunit.xml.dist export-ignore
 /bin export-ignore
+/.jules export-ignore
+/mago.toml export-ignore
+/phpstan export-ignore

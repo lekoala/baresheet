@@ -83,5 +83,11 @@ jobs:
       - name: Composer install
         run: composer install --no-progress --prefer-dist --optimize-autoloader
 
+      - name: Enable comma-decimal locales
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y locales
+          sudo locale-gen de_DE.UTF-8 fr_FR.UTF-8
+
       - name: PHPUnit
-        run: vendor/bin/phpunit --configuration phpunit.xml.dist
+        run: vendor/bin/phpunit --configuration phpunit.xml.dist --display-warnings --display-deprecations --display-phpunit-deprecations --display-skipped

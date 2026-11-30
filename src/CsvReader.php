@@ -26,16 +26,15 @@ class CsvReader implements ReaderInterface
     public string $separator = 'auto';
     public string $enclosure = '"';
     public string $escape = '';
-    public string $eol = "\r\n";
     public ?string $inputEncoding = null;
     public ?string $outputEncoding = null;
     public bool $skipInputBOM = true;
     public bool $transcodeBomInput = true;
-    /** @var string[] */
+    /** @var string[]|array<int, array<int, ?string>> */
     public array $headers = [];
-    /** @var string[] */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $requiredColumns = [];
-    /** @var string[] */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $columns = [];
     /** @var array<string|int, string|array<array-key, mixed>> */
     public array $aliases = [];
