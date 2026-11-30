@@ -279,7 +279,7 @@ CSV has no native value types. Baresheet therefore uses conventional textual rep
 
 All writers use the same row contract. When the first data row is associative and no explicit `headers` schema is configured, its keys become the header row. Later associative rows are aligned on those keys regardless of their PHP array order; a missing key writes an empty cell, while an unknown key throws `WriteException` rather than being silently dropped. Positional rows are written positionally. An explicit `headers` schema always determines column order, including for hierarchical headers.
 
-With `strict: true`, writers validate rows before padding, truncating, or alignment. Positional rows must have exactly the expected width; associative rows must contain exactly the expected keys or terminal nested paths; mixed positional/associative rows are rejected.
+With `strict: true`, writers validate rows before padding, truncating, or alignment. Positional rows must have exactly the expected width; associative rows must contain exactly the expected keys or terminal nested paths. Without an explicit schema, mixed positional/associative rows are rejected; with an explicit schema, either form is accepted when it exactly matches that schema.
 
 ### Converting CSV to spreadsheet values
 

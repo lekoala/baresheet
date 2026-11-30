@@ -37,6 +37,8 @@ final class RowWrapper
                 $rowNumber++;
                 if ($strict) {
                     self::assertRowMatchesSchema($row, $schema, $rowNumber, $context);
+                } else {
+                    self::assertNoUnknownAssociativePaths($row, $schema, $rowNumber, $context);
                 }
                 yield $schema->flattenRow((array) $row);
             }
@@ -154,6 +156,37 @@ final class RowWrapper
             }
             throw new WriteException(
                 "Row {$rowNumber} does not match the strict header schema ({$context}): " . implode('; ', $parts),
+            );
+        }
+    }
+
+    /**
+     * Reject associative data that flattenRow() would silently drop. Missing
+     * columns remain permissive in non-strict mode.
+     *
+     * @param array<int|string, mixed> $row
+     */
+    private static function assertNoUnknownAssociativePaths(
+        array $row,
+        HeaderSchema $schema,
+        int $rowNumber,
+        string $context,
+    ): void {
+        if (array_is_list($row)) {
+            return;
+        }
+
+        $expected = [];
+        foreach ($schema->paths() as $path) {
+            $expected[implode("\0", $path)] = $path;
+        }
+        $actual = [];
+        self::collectAssociativePaths($row, [], $actual);
+        $unknown = array_diff_key($actual, $expected);
+        if ($unknown !== []) {
+            throw new WriteException(
+                "Row {$rowNumber} contains unknown columns ({$context}): "
+                    . implode(', ', array_map(self::formatPath(...), $unknown)),
             );
         }
     }

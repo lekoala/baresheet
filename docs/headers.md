@@ -227,7 +227,7 @@ id,first name,last name,email,phone
 
 ### Strict writing
 
-`strict` also applies to writers in all formats. Without an explicit schema, the first positional row establishes the row width, or the first associative row establishes the generated header keys. With an explicit schema, positional rows must have exactly the terminal column count and associative/nested rows must contain exactly the terminal paths. Validation happens before `HeaderSchema::flattenRow()` can pad, truncate, or reorder data. Mixed positional and associative input is rejected in strict mode.
+`strict` also applies to writers in all formats. Without an explicit schema, the first positional row establishes the row width, or the first associative row establishes the generated header keys. With an explicit schema, positional rows must have exactly the terminal column count and associative/nested rows must contain exactly the terminal paths. Validation happens before `HeaderSchema::flattenRow()` can pad, truncate, or reorder data. Without an explicit schema, mixed positional and associative input is rejected in strict mode. With an explicit schema, positional and associative rows are both acceptable as long as each row exactly matches the schema.
 
 Non-strict writing remains permissive for missing keys (empty cells), but an unknown associative key is never silently dropped: it throws `WriteException` in CSV, XLSX, and ODS writers.
 

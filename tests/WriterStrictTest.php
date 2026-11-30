@@ -171,7 +171,6 @@ class WriterStrictTest extends TestCase
         }
     }
 
-
     public function testStrictAcceptsNumericHeaderKeys(): void
     {
         foreach (self::writers() as $format => $writer) {
@@ -195,6 +194,34 @@ class WriterStrictTest extends TestCase
             } catch (WriteException $e) {
                 self::fail($format . ' rejected nested numeric leaf keys: ' . $e->getMessage());
             }
+        }
+    }
+
+    public function testExplicitSchemaRejectsUnknownKeysEvenWhenNotStrict(): void
+    {
+        foreach (self::writers() as $format => $writer) {
+            $writer->headers = ['id', 'name'];
+            try {
+                $writer->writeString([['id' => 1, 'name' => 'Alice', 'email' => 'alice@example.com']]);
+                self::fail($format . ' should reject an unknown schema key');
+            } catch (WriteException $e) {
+                self::assertStringContainsString('unknown columns', $e->getMessage(), $format);
+                self::assertStringContainsString('email', $e->getMessage(), $format);
+            }
+
+            self::assertNotSame('', $writer->writeString([['id' => 1]]));
+        }
+    }
+
+    public function testStrictAcceptsMixedShapesWhenExplicitSchemaMatchesBoth(): void
+    {
+        foreach (self::writers() as $writer) {
+            $writer->strict = true;
+            $writer->headers = ['id', 'name'];
+            self::assertNotSame('', $writer->writeString([
+                [1, 'Alice'],
+                ['name' => 'Bob', 'id' => 2],
+            ]));
         }
     }
 }
