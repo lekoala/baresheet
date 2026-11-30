@@ -135,14 +135,6 @@ final class RowWrapper
             return;
         }
 
-        foreach (array_keys($row) as $key) {
-            if (is_int($key)) {
-                throw new WriteException(
-                    "Row {$rowNumber} mixes positional and associative data ({$context})",
-                );
-            }
-        }
-
         $expected = [];
         foreach ($schema->paths() as $path) {
             $expected[implode("\0", $path)] = $path;
@@ -175,7 +167,7 @@ final class RowWrapper
     {
         foreach ($row as $key => $value) {
             $path = [...$prefix, (string) $key];
-            if (is_array($value) && !array_is_list($value)) {
+            if (is_array($value)) {
                 self::collectAssociativePaths($value, $path, $paths);
                 continue;
             }

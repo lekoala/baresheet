@@ -170,4 +170,31 @@ class WriterStrictTest extends TestCase
             self::assertNotSame('', $writer->writeString($rows));
         }
     }
+
+
+    public function testStrictAcceptsNumericHeaderKeys(): void
+    {
+        foreach (self::writers() as $format => $writer) {
+            $writer->strict = true;
+            $writer->headers = [2026, 'name'];
+            try {
+                self::assertNotSame('', $writer->writeString([[2026 => 'x', 'name' => 'Alice']]));
+            } catch (WriteException $e) {
+                self::fail($format . ' rejected numeric header keys: ' . $e->getMessage());
+            }
+        }
+    }
+
+    public function testStrictAcceptsNestedNumericLeafKeys(): void
+    {
+        foreach (self::writers() as $format => $writer) {
+            $writer->strict = true;
+            $writer->headers = ['Metrics' => ['0', '1']];
+            try {
+                self::assertNotSame('', $writer->writeString([['Metrics' => ['a', 'b']]]));
+            } catch (WriteException $e) {
+                self::fail($format . ' rejected nested numeric leaf keys: ' . $e->getMessage());
+            }
+        }
+    }
 }
