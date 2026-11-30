@@ -809,4 +809,14 @@ class TransformTest extends TestCase
             }
         }
     }
+
+    public function testCastStrictDateIsEffectivelyNullable(): void
+    {
+        $result = iterator_to_array(Transform::castStrict(
+            [['created' => null], ['created' => '']],
+            ['created' => 'date'],
+        ));
+        self::assertNull($result[0]['created']);
+        self::assertNull($result[1]['created']);
+    }
 }

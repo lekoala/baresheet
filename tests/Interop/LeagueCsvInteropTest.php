@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LeKoala\Baresheet\Tests\Interop;
 
-use League\Csv\ByteSequence;
+use League\Csv\Bom as LeagueBom;
 use League\Csv\Reader as LeagueReader;
 use League\Csv\Writer as LeagueWriter;
 use LeKoala\Baresheet\CsvReader;
@@ -51,7 +51,7 @@ class LeagueCsvInteropTest extends InteropTestCase
     {
         $stream = fopen('php://temp', 'r+');
         self::assertNotFalse($stream);
-        $writer = LeagueWriter::createFromStream($stream);
+        $writer = LeagueWriter::from($stream);
         $writer->setDelimiter(',')->setEnclosure('"')->setEscape('');
         $writer->insertAll([
             ['id', 'name',        'notes'],
@@ -100,7 +100,7 @@ class LeagueCsvInteropTest extends InteropTestCase
     {
         $writer = LeagueWriter::fromString();
         $writer->setDelimiter(',')->setEnclosure('"')->setEscape('');
-        $writer->setOutputBOM(ByteSequence::BOM_UTF8);
+        $writer->setOutputBOM(LeagueBom::Utf8);
         $writer->insertAll([
             ['id', 'name'],
             ['1', 'John'],
@@ -120,7 +120,7 @@ class LeagueCsvInteropTest extends InteropTestCase
     {
         $stream = fopen('php://temp', 'r+');
         self::assertNotFalse($stream);
-        $writer = LeagueWriter::createFromStream($stream);
+        $writer = LeagueWriter::from($stream);
         $writer->setDelimiter(',')->setEnclosure('"')->setEscape('');
         $writer->insertAll([
             ['Domaine',    '',       ''],
@@ -213,7 +213,7 @@ class LeagueCsvInteropTest extends InteropTestCase
         // League writes, Baresheet reads
         $stream = fopen('php://temp', 'r+');
         self::assertNotFalse($stream);
-        $leagueWriter = LeagueWriter::createFromStream($stream);
+        $leagueWriter = LeagueWriter::from($stream);
         $leagueWriter->setDelimiter(',')->setEnclosure('"')->setEscape('');
         $leagueWriter->insertAll($data);
         rewind($stream);
