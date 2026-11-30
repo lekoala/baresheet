@@ -190,7 +190,10 @@ class NativeTypesTest extends TestCase
         $text = ["42\n", '+42', '042', '4.2e1', '1234567890123456'];
         $input = ['42', '-12.5', '123456789012345', ...$text];
         $spreadsheet = Baresheet::writeString([$input], $ext, new Options());
-        self::assertSame([$input], iterator_to_array(Baresheet::readString($spreadsheet, $ext, new Options())));
+        self::assertSame(
+            [$input],
+            iterator_to_array(Baresheet::readString($spreadsheet, $ext, new Options(stringifyValues: false))),
+        );
 
         $spreadsheet = Baresheet::writeString([$input], $ext, new Options(inferNumericStrings: true));
         $largeNumber = PHP_INT_SIZE === 8 ? 123_456_789_012_345 : 123_456_789_012_345.0;
