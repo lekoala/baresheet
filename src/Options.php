@@ -16,9 +16,8 @@ class Options
          */
         public bool $assoc = false,
         /**
-         * @var bool Reader option: enforce strict row width matching the header count.
-         *           CsvWriter additionally honours it to reject ragged list rows;
-         *           XLSX/ODS writers ignore it.
+         * @var bool Enforce strict row shapes. Readers require rows to match the header width;
+         *           CSV/XLSX/ODS writers validate positional widths or associative schema keys.
          */
         public bool $strict = false,
         /**
