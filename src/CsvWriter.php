@@ -7,6 +7,7 @@ namespace LeKoala\Baresheet;
 use InvalidArgumentException;
 use LeKoala\Baresheet\Exception\WriteException;
 use LeKoala\Baresheet\Internal\CsvSupport;
+use LeKoala\Baresheet\Internal\RowWrapper;
 
 /**
  * Zero-dependency CSV writer using native PHP fputcsv.
@@ -33,9 +34,7 @@ class CsvWriter implements WriterInterface
      */
     public $escapeFormulas = false;
     public ?string $outputEncoding = null;
-    /**
-     * @var string[]
-     */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $headers = [];
 
     public function __construct(?Options $options = null)
@@ -80,7 +79,6 @@ class CsvWriter implements WriterInterface
      */
     public function writeFile(iterable $data, string $filename): bool
     {
-        $filename = CsvSupport::ensureExtension($filename, 'csv');
         CsvSupport::isSafePath($filename);
 
         // Resolve local file:// paths before passing the directory to tempnam().
@@ -239,40 +237,10 @@ class CsvWriter implements WriterInterface
             /** @var callable(string, int): string|null $escapeFn */
             $escapeFn = is_callable($escapeFormulas) ? $escapeFormulas : null;
 
-            // Headers: inline processing
             $headerSchema = !empty($this->headers) ? HeaderSchema::fromDefinition($this->headers) : null;
+            $wrappedData = RowWrapper::wrapRows($data, $headerSchema, 'CSV output', $this->strict);
 
-            if ($headerSchema !== null) {
-                $headerRows = $headerSchema->headerRows();
-
-                foreach ($headerRows as $row) {
-                    $row = self::processRow($row, $doEscape, $escapeFn, $transcodeEncoding);
-                    /** @var array<int|string, bool|float|int|string|null> $row */
-                    $result = fputcsv($stream, $row, $separator, $this->enclosure, $this->escape, $this->eol);
-                    if ($result === false) {
-                        throw new WriteException('Failed to write headers to stream');
-                    }
-                }
-            }
-
-            // Data rows: inline processing
-            $expectedWidth = $this->strict && $headerSchema !== null ? $headerSchema->columnCount() : null;
-            foreach ($data as $row) {
-                // Validate before flattening — raw row must match expected width
-                if ($this->strict) {
-                    $width = count($row);
-                    if ($expectedWidth === null) {
-                        $expectedWidth = $width;
-                    } elseif ($width !== $expectedWidth) {
-                        throw new WriteException("Row has {$width} columns, expected {$expectedWidth}");
-                    }
-                }
-
-                // Flatten hierarchical rows according to the schema
-                if ($headerSchema !== null) {
-                    $row = $headerSchema->flattenRow((array) $row);
-                }
-
+            foreach ($wrappedData as $row) {
                 $row = self::processRow($row, $doEscape, $escapeFn, $transcodeEncoding);
                 /** @var array<int|string, bool|float|int|string|null> $row */
                 $result = fputcsv($stream, $row, $separator, $this->enclosure, $this->escape, $this->eol);

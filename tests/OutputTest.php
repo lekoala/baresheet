@@ -249,8 +249,26 @@ namespace LeKoala\Baresheet\Tests {
             $temp = sys_get_temp_dir() . '/bs_test_' . uniqid();
             $writer = new XlsxWriter();
             $writer->writeFile($data, $temp);
-            $this->assertFileExists($temp . '.xlsx');
-            unlink($temp . '.xlsx');
+            $this->assertFileExists($temp);
+            unlink($temp);
+        }
+
+        public function testWriteFileUsesExactPathInEveryWriter(): void
+        {
+            foreach ([new CsvWriter(), new XlsxWriter(), new OdsWriter()] as $writer) {
+                $temp = sys_get_temp_dir() . '/bs_exact_' . uniqid();
+                try {
+                    $writer->writeFile([[1]], $temp);
+                    $this->assertFileExists($temp);
+                    foreach (['.csv', '.xlsx', '.ods'] as $extension) {
+                        $this->assertFileDoesNotExist($temp . $extension);
+                    }
+                } finally {
+                    if (is_file($temp)) {
+                        unlink($temp);
+                    }
+                }
+            }
         }
 
         public function testOutputHeaders(): void

@@ -35,11 +35,11 @@ class XlsxReader implements ReaderInterface
     public int $offset = 0;
     public bool $skipEmptyLines = true;
     public string|int|null $sheet = null;
-    /** @var string[] */
+    /** @var string[]|array<int, array<int, ?string>> */
     public array $headers = [];
-    /** @var string[] */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $requiredColumns = [];
-    /** @var string[] */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $columns = [];
     /** @var array<string|int, string|array<array-key, mixed>> */
     public array $aliases = [];

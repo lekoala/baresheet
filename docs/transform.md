@@ -79,6 +79,8 @@ $typed = Transform::cast($rows, [
 
 Supported types are `int`, `float`, `bool`, `string`, and `date`. Prefix any type with `?` to allow null (`'?int'`, `'?date'`, ...). Dates are parsed as ISO 8601 strings and returned as `DateTimeImmutable`; an incoming `DateTimeInterface` value passes through as an immutable instance.
 
+In strict mode, integer strings must use integer lexemes only (`"42"` and `"0042"` are accepted; `"12.9"`, `"1e3"` and whitespace-padded values are rejected), floats must use numeric lexemes without surrounding whitespace, finite native floats are accepted, and dates must be valid ISO calendar dates or datetimes (`2026-02-30` and relative expressions such as `next Thursday` are rejected). Integer strings outside the PHP integer range are rejected rather than truncated.
+
 For strict casting that fails loudly:
 
 ```php

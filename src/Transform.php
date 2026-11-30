@@ -237,9 +237,10 @@ class Transform
     /**
      * Cast columns to specific types, throwing on invalid values.
      *
-     * Same interface as cast(), but throws InvalidArgumentException with
+     * Same interface as cast(), but throws InvalidRowException with
      * the row number, column, value, and expected type when a value
-     * cannot be cast.
+     * cannot be cast. Integer, float, and date inputs must use strict
+     * numeric or ISO lexemes rather than PHP's permissive parsing forms.
      *
      * @param iterable<array<mixed>> $data
      * @param array<int|string, string> $types
@@ -337,48 +338,108 @@ class Transform
                 : DateTimeImmutable::createFromInterface($value);
         }
 
-        $str = is_scalar($value) || $value instanceof \Stringable
-            ? (string) $value
-            : '';
+        if (!is_scalar($value) && !$value instanceof \Stringable) {
+            throw new InvalidRowException(
+                "Row {$rowNum}: Column '{$col}' cannot be cast to {$type}",
+                row: $rowNum,
+                column: (string) $col,
+            );
+        }
 
         return match ($baseType) {
-            'int' => self::castIntStrict($str, $rowNum, $col),
-            'float' => self::castFloatStrict($str, $rowNum, $col),
-            'bool' => self::castBoolStrict($str, $rowNum, $col),
-            'string' => $str,
-            'date' => self::castDateStrict($str, $rowNum, $col),
+            'int' => self::castIntStrict($value, $rowNum, $col),
+            'float' => self::castFloatStrict($value, $rowNum, $col),
+            'bool' => self::castBoolStrict($value, $rowNum, $col),
+            'string' => (string) $value,
+            'date' => self::castDateStrict((string) $value, $rowNum, $col),
             default => throw new \InvalidArgumentException(
                 "Row {$rowNum}: Column '{$col}' has unknown type '{$type}'",
             ),
         };
     }
 
-    private static function castIntStrict(string $str, int $rowNum, int|string $col): int
+    private static function castIntStrict(mixed $value, int $rowNum, int|string $col): int
     {
-        if (is_numeric($str)) {
-            return (int) $str;
+        if (is_int($value)) {
+            return $value;
         }
+        if (is_float($value) && is_finite($value) && floor($value) === $value) {
+            $int = (int) $value;
+            if ((float) $int === $value) {
+                return $int;
+            }
+        }
+        if (is_string($value) || $value instanceof \Stringable) {
+            $str = (string) $value;
+            $int = self::parseStrictIntegerString($str);
+            if ($int !== null) {
+                return $int;
+            }
+        }
+        $display = is_scalar($value) || $value instanceof \Stringable ? (string) $value : get_debug_type($value);
         throw new InvalidRowException(
-            "Row {$rowNum}: Column '{$col}' value '{$str}' is not a valid integer",
+            "Row {$rowNum}: Column '{$col}' value '{$display}' is not a valid integer",
             row: $rowNum,
             column: (string) $col,
         );
     }
 
-    private static function castFloatStrict(string $str, int $rowNum, int|string $col): float
+    private static function parseStrictIntegerString(string $str): ?int
     {
-        if (is_numeric($str)) {
-            return (float) $str;
+        if (preg_match('/^[+-]?[0-9]+$/D', $str) !== 1) {
+            return null;
         }
+
+        $negative = str_starts_with($str, '-');
+        $magnitude = ltrim($str, '+-');
+        $magnitude = ltrim($magnitude, '0');
+        if ($magnitude === '') {
+            return 0;
+        }
+
+        $maxMagnitude = $negative ? substr((string) PHP_INT_MIN, 1) : (string) PHP_INT_MAX;
+        $length = strlen($magnitude);
+        if ($length > strlen($maxMagnitude)) {
+            return null;
+        }
+        if ($length === strlen($maxMagnitude) && strcmp($magnitude, $maxMagnitude) > 0) {
+            return null;
+        }
+
+        return (int) $str;
+    }
+
+    private static function castFloatStrict(mixed $value, int $rowNum, int|string $col): float
+    {
+        if (is_int($value)) {
+            return (float) $value;
+        }
+        if (is_float($value) && is_finite($value)) {
+            return $value;
+        }
+        if (is_string($value) || $value instanceof \Stringable) {
+            $str = (string) $value;
+            if (preg_match('/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/D', $str) === 1) {
+                $float = (float) $str;
+                if (is_finite($float)) {
+                    return $float;
+                }
+            }
+        }
+        $display = is_scalar($value) || $value instanceof \Stringable ? (string) $value : get_debug_type($value);
         throw new InvalidRowException(
-            "Row {$rowNum}: Column '{$col}' value '{$str}' is not a valid float",
+            "Row {$rowNum}: Column '{$col}' value '{$display}' is not a valid float",
             row: $rowNum,
             column: (string) $col,
         );
     }
 
-    private static function castBoolStrict(string $str, int $rowNum, int|string $col): bool
+    private static function castBoolStrict(mixed $value, int $rowNum, int|string $col): bool
     {
+        if (is_bool($value)) {
+            return $value;
+        }
+        $str = is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
         $result = filter_var($str, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         if ($result !== null) {
             return $result;
@@ -392,16 +453,15 @@ class Transform
 
     private static function castDateStrict(string $value, int $rowNum, int|string $col): DateTimeImmutable
     {
-        try {
-            return new DateTimeImmutable($value);
-        } catch (\Exception $e) {
-            throw new InvalidRowException(
-                "Row {$rowNum}: Column '{$col}' value '{$value}' is not a valid date",
-                row: $rowNum,
-                column: (string) $col,
-                previous: $e,
-            );
+        $date = Spread::parseIsoDate($value);
+        if ($date !== null) {
+            return $date;
         }
+        throw new InvalidRowException(
+            "Row {$rowNum}: Column '{$col}' value '{$value}' is not a valid date",
+            row: $rowNum,
+            column: (string) $col,
+        );
     }
 
     /**

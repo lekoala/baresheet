@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace LeKoala\Baresheet\Tests;
 
+use LeKoala\Baresheet\CsvReader;
+use LeKoala\Baresheet\CsvWriter;
 use LeKoala\Baresheet\Exception\WriteException;
 use LeKoala\Baresheet\OdsReader;
 use LeKoala\Baresheet\OdsWriter;
@@ -168,6 +170,74 @@ class AssocKeyAlignmentTest extends TestCase
             [
                 ['a', 'b'],
                 [1, 2],
+            ],
+            $data,
+        );
+    }
+
+    public function testCsvAlignsReorderedKeys(): void
+    {
+        $csv = (new CsvWriter())->writeString([
+            ['id' => 1, 'name' => 'Alice'],
+            ['name' => 'Bob', 'id' => 2],
+        ]);
+
+        $reader = new CsvReader(new Options(assoc: true));
+        $data = iterator_to_array($reader->readString($csv));
+
+        self::assertSame(
+            [
+                ['id' => '1', 'name' => 'Alice'],
+                ['id' => '2', 'name' => 'Bob'],
+            ],
+            $data,
+        );
+    }
+
+    public function testCsvMissingKeyBecomesEmptyString(): void
+    {
+        $csv = (new CsvWriter())->writeString([
+            ['id' => 1, 'name' => 'Alice'],
+            ['id' => 2],
+        ]);
+
+        $reader = new CsvReader(new Options(assoc: true));
+        $data = iterator_to_array($reader->readString($csv));
+
+        self::assertSame(
+            [
+                ['id' => '1', 'name' => 'Alice'],
+                ['id' => '2', 'name' => ''],
+            ],
+            $data,
+        );
+    }
+
+    public function testCsvRejectsUnknownKey(): void
+    {
+        $writer = new CsvWriter();
+        $this->expectException(WriteException::class);
+        $this->expectExceptionMessage("column key 'email' absent from the header");
+        $writer->writeString([
+            ['id' => 1, 'name' => 'Alice'],
+            ['id' => 2, 'email' => 'bob@example.com'],
+        ]);
+    }
+
+    public function testCsvFirstRowListThenAssocWritesPositional(): void
+    {
+        $csv = (new CsvWriter())->writeString([
+            ['a', 'b'],
+            ['x' => 1, 'y' => 2],
+        ]);
+
+        $reader = new CsvReader();
+        $data = iterator_to_array($reader->readString($csv));
+
+        self::assertSame(
+            [
+                ['a', 'b'],
+                ['1', '2'],
             ],
             $data,
         );

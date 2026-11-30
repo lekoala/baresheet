@@ -5,6 +5,23 @@
   `DateTimeImmutable`. Time and duration cells return canonical strings.
 - XLSX and ODS writers now retain numeric-looking PHP strings as spreadsheet
   text. Pass a PHP number to write a numeric cell.
+- CSV writing now uses the same associative-row contract as XLSX and ODS. The
+  first associative row generates a header, following rows are aligned by key,
+  and unknown keys throw `WriteException` instead of being written in the wrong
+  columns.
+- `strict` applies to writers in all formats. Positional rows must have the
+  expected width; associative or hierarchical rows must exactly match the
+  expected keys or terminal paths.
+- `writeFile()` writes exactly the requested path and no longer appends the
+  writer extension. `output()` still completes download filenames for HTTP
+  convenience.
+- `Transform::castStrict()` now validates integer/float lexemes, integer
+  ranges, finite floats, and ISO calendar dates strictly instead of relying on
+  PHP's permissive numeric and date parsing.
+- `CsvReader::$eol` was removed; end-of-line output remains a `CsvWriter` and
+  `Options` concern.
+- Low-level `Spread` methods tagged `@internal` are implementation details and
+  are not part of the stable 1.x API contract.
 
 Enable each option explicitly where needed.
 

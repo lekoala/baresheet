@@ -113,18 +113,20 @@ $opts->applyTo($reader); // full IDE autocomplete, reconfigures an existing inst
 
 `readFile()`, `readString()`, `writeFile()`, etc. take no `Options` argument — they read/write using whatever configuration the reader/writer instance currently holds. This avoids ambiguity about whether a per-call option leaks into subsequent calls: the instance's configuration *is* its state. The `Baresheet` facade keeps the convenient one-shot form, since it always creates a fresh reader/writer internally, applies the options to it, then reads/writes once.
 
+`writeFile()` writes exactly the path it receives: it never appends an extension. `output()` is the HTTP-download convenience API and may complete the download filename with the writer extension.
+
 ## Options
 
 | Option                | Type                                       | Default     | Applies to                |
 |-----------------------|--------------------------------------------|-------------|---------------------------|
 | `assoc`               | bool                                       | `false`     | Read (All)                |
-| `strict`              | bool                                       | `false`     | Read (All), Write (CSV)   |
+| `strict`              | bool                                       | `false`     | Read/Write (All)          |
 | `stream`              | bool                                       | `true`      | Output (Any)              |
 | `skipEmptyLines`      | bool                                       | `true`      | Read (All)                |
 | `offset`              | int                                        | `0`         | Read (All)                |
 | `limit`               | ?int                                       | `null`      | Read (All)                |
-| `tempPath`            | ?string                                    | `null`      | Any (Temp files location) |
-| `headers`             | string[]\|array<int, string[]>             | `[]`        | Read (All), Write (All)   |
+| `tempPath`            | ?string                                    | `null`      | Write (XLSX/ODS)          |
+| `headers`             | array<string\|int,string\|array>           | `[]`        | Read/Write (All)          |
 | `headerRows`          | int                                        | `1`         | Read (All), Write (All)   |
 | `headerOffset`        | int\|string\|null                          | `null`      | Read (All)                |
 | `headerNormalizer`    | null\|callable(string): string             | `null`      | Read (All)                |
@@ -272,6 +274,37 @@ $writer->writeFile([
 ### CSV specifics
 
 CSV has no native value types. Baresheet therefore uses conventional textual representations: booleans as `1`/`0` and `null` as an empty cell. Type distinctions that CSV cannot represent, such as `false` vs numeric `0` or `null` vs an empty string, are intentionally not preserved.
+
+### Associative writer rows
+
+All writers use the same row contract. When the first data row is associative and no explicit `headers` schema is configured, its keys become the header row. Later associative rows are aligned on those keys regardless of their PHP array order; a missing key writes an empty cell, while an unknown key throws `WriteException` rather than being silently dropped. Positional rows are written positionally. An explicit `headers` schema always determines column order, including for hierarchical headers.
+
+With `strict: true`, writers validate rows before padding, truncating, or alignment. Positional rows must have exactly the expected width; associative rows must contain exactly the expected keys or terminal nested paths; mixed positional/associative rows are rejected.
+
+### Converting CSV to spreadsheet values
+
+A direct CSV → XLSX/ODS conversion starts from strings because CSV has no types. For a generic export, opt into conservative decimal inference:
+
+```php
+Baresheet::write(
+    Baresheet::read('input.csv', new Options(assoc: true)),
+    'output.xlsx',
+    new Options(inferNumericStrings: true),
+);
+```
+
+For business data, prefer explicit typing of the columns whose meaning you know:
+
+```php
+use LeKoala\Baresheet\Transform;
+
+$rows = Transform::cast(Baresheet::read('input.csv', new Options(assoc: true)), [
+    'quantity' => 'int',
+    'price' => 'float',
+    'created_at' => 'date',
+]);
+Baresheet::write($rows, 'output.xlsx');
+```
 
 To make export output deterministic across PHP configurations, the CSV writer serializes scalars explicitly: `bool` as `1`/`0`, finite floats with up to 17 significant digits (enough to round-trip a PHP float exactly, independent of the `precision` ini setting and of `LC_NUMERIC`), and `null` as an empty cell. This keeps `false` (`0`) distinct from `null` (empty). Non-finite floats (`INF`/`NAN`) are rejected with a `WriteException`, consistently with the XLSX/ODS writers.
 

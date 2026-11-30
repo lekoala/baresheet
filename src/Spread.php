@@ -32,6 +32,7 @@ class Spread
 
     /**
      * @return string
+     * @internal
      */
     public static function getTempFilename(): string
     {
@@ -44,6 +45,7 @@ class Spread
 
     /**
      * @throws InvalidDocumentException
+     * @internal
      */
     public static function isSafePath(string $path): void
     {
@@ -72,6 +74,7 @@ class Spread
      * Uses php://temp with a 4 MB memory cap before spilling to disk.
      *
      * @return resource
+     * @internal
      */
     public static function getMaxMemTempStream()
     {
@@ -81,6 +84,7 @@ class Spread
     /**
      * @return resource
      * @throws WriteException
+     * @internal
      */
     public static function getOutputStream(string $filename = 'php://output')
     {
@@ -90,17 +94,20 @@ class Spread
     /**
      * @return resource
      * @throws InvalidDocumentException
+     * @internal
      */
     public static function getInputStream(string $filename)
     {
         return CsvSupport::getInputStream($filename);
     }
 
+    /** @internal */
     public static function ensureExtension(string $filename, string $ext): string
     {
         return CsvSupport::ensureExtension($filename, $ext);
     }
 
+    /** @internal */
     public static function outputHeaders(string $contentType, string $filename, ?int $size = null): void
     {
         CsvSupport::outputHeaders($contentType, $filename, $size);
@@ -386,10 +393,11 @@ class Spread
      * Strictly parse an ISO-8601 date/datetime (as stored in OOXML t="d"
      * cells) into a UTC-neutral DateTimeImmutable.
      *
-     * Only a narrow set of ISO forms is accepted, and the string must be fully
-     * consumed: out-of-range dates and trailing garbage are rejected rather
-     * than normalized. The result keeps the source's civil components but
-     * carries no timezone — an embedded offset is used for validation only.
+     * Only a narrow set of ISO forms is accepted, with `T` or a space as the
+     * date/time separator, and the string must be fully consumed: out-of-range
+     * dates and trailing garbage are rejected rather than normalized. The result
+     * keeps the source's civil components but carries no timezone — an embedded
+     * offset is used for validation only.
      *
      * @return DateTimeImmutable|null Null when $value is not a valid ISO date.
      */
@@ -404,7 +412,7 @@ class Spread
         // below handles the calendar/range validation of the civil part.
         if (
             preg_match(
-                '/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:\d{2})?$/D',
+                '/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:\d{2})?$/D',
                 $value,
                 $m,
                 PREG_UNMATCHED_AS_NULL,
@@ -859,6 +867,7 @@ class Spread
         return $zip;
     }
 
+    /** @internal */
     public static function zipError(int $code): string
     {
         return match ($code) {
@@ -875,6 +884,7 @@ class Spread
         };
     }
 
+    /** @internal */
     public static function zipGetData(ZipArchive $zip, string $name, int $maxSize = 50_000_000): ?string
     {
         if ($zip->locateName($name) === false) {
@@ -964,6 +974,7 @@ class Spread
      * external entity resolution (XXE/SSRF mitigation).
      *
      * @throws InvalidDocumentException If the XML can't be parsed.
+     * @internal
      */
     public static function safeXml(string $data): \SimpleXMLElement
     {
@@ -1070,6 +1081,7 @@ class Spread
      * @param string $context Location (cell or metadata field) reported when the string
      *                        cannot be encoded as valid XML 1.0.
      * @throws WriteException If $str is not valid UTF-8 or contains U+FFFE/U+FFFF.
+     * @internal
      */
     public static function escapeXml(string $str, string $context = 'value'): string
     {
@@ -1090,6 +1102,7 @@ class Spread
      * Escape string for XML attributes (includes quotes)
      *
      * @throws WriteException If $str is not valid UTF-8 or contains U+FFFE/U+FFFF.
+     * @internal
      */
     public static function escapeXmlAttr(string $str, string $context = 'value'): string
     {
@@ -1164,6 +1177,7 @@ class Spread
      * leading zeros, no exponent — and have at most 15 significant digits. Excel only
      * guarantees 15 significant digits, so longer digit strings (IDs, EAN codes,
      * administrative or card numbers) must stay text to avoid silent truncation.
+     * @internal
      */
     public static function isNumericCellValue(mixed $value): bool
     {
@@ -1197,6 +1211,7 @@ class Spread
      * PHP representation, not a recovered semantic: an integer lexical value
      * (no sign, no leading zeros, no exponent) inside the PHP_INT range maps to
      * int; everything else maps to float.
+     * @internal
      */
     public static function parseNumericValue(string $value): int|float
     {
@@ -1237,6 +1252,7 @@ class Spread
      * strings, an exact round-trip of large numeric ints is not guaranteed.
      *
      * @param float $value A finite value; callers reject NaN/INF first.
+     * @internal
      */
     public static function serializeFloat(float $value): string
     {

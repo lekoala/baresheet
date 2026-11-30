@@ -27,11 +27,11 @@ class OdsWriter implements WriterInterface
     public Meta|array|null $meta = null;
     public string|int|null $sheet = null;
     public bool $boldHeaders = false;
+    /** @var bool If true, rows must exactly match the active header shape. */
+    public bool $strict = false;
     public bool $stream = true;
     public ?string $tempPath = null;
-    /**
-     * @var string[]
-     */
+    /** @var array<string|int, string|array<array-key, mixed>> */
     public array $headers = [];
     /** @var bool If true, infer numeric cells from canonical decimal strings. */
     public bool $inferNumericStrings = false;
@@ -74,7 +74,6 @@ class OdsWriter implements WriterInterface
     public function writeFile(iterable $data, string $filename): bool
     {
         Spread::isSafePath($filename);
-        $filename = Spread::ensureExtension($filename, 'ods');
         return $this->buildFile($data, $filename);
     }
 
@@ -301,7 +300,12 @@ class OdsWriter implements WriterInterface
             }
         }
         $sheetName = is_string($this->sheet) ? $this->sheet : 'Sheet1';
-        $wrappedData = RowWrapper::wrapRows($data, $headerSchema, $sheetName);
+        $wrappedData = RowWrapper::wrapRows(
+            $data,
+            $headerSchema,
+            "sheet '{$sheetName}'",
+            $this->strict,
+        );
 
         $boldHeadersOpt = $this->boldHeaders;
         $bufferSizeOpt = self::BUFFER_SIZE;
