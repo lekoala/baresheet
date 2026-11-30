@@ -791,6 +791,15 @@ class TransformTest extends TestCase
         self::assertSame('2026-08-13 14:30:15', $result[0]['created']->format('Y-m-d H:i:s'));
         self::assertSame('2026-08-13 14:30:15', $result[1]['created']->format('Y-m-d H:i:s'));
 
+        $offsetResult = iterator_to_array(Transform::castStrict(
+            [['created' => '2026-08-13T14:30:15+02:00']],
+            ['created' => 'date'],
+        ));
+        self::assertSame(
+            '2026-08-13 12:30:15',
+            $offsetResult[0]['created']->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        );
+
         foreach (['2026-02-30', 'next Thursday', '12/31/2026'] as $value) {
             try {
                 iterator_to_array(Transform::castStrict([['created' => $value]], ['created' => 'date']));

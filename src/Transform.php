@@ -453,10 +453,35 @@ class Transform
 
     private static function castDateStrict(string $value, int $rowNum, int|string $col): DateTimeImmutable
     {
-        $date = Spread::parseIsoDate($value);
-        if ($date !== null) {
+        $validShape =
+            preg_match(
+                '/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?$/D',
+                $value,
+            ) === 1;
+        if ($validShape && preg_match('/([+-])(\d{2}):(\d{2})$/D', $value, $offset) === 1) {
+            $minutes = ((int) $offset[2] * 60) + (int) $offset[3];
+            $validShape = $minutes <= (14 * 60);
+        }
+
+        try {
+            $date = $validShape ? new DateTimeImmutable($value) : false;
+        } catch (\Exception) {
+            $date = false;
+        }
+        $errors = DateTimeImmutable::getLastErrors();
+        if (
+            $date instanceof DateTimeImmutable
+            && (
+                $errors === false
+                || (
+                    $errors['warning_count'] === 0
+                    && $errors['error_count'] === 0
+                )
+            )
+        ) {
             return $date;
         }
+
         throw new InvalidRowException(
             "Row {$rowNum}: Column '{$col}' value '{$value}' is not a valid date",
             row: $rowNum,
