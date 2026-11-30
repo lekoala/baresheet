@@ -442,7 +442,7 @@ class Spread
             }
         }
 
-        $date = DateTimeImmutable::createFromFormat($format, $core);
+        $date = DateTimeImmutable::createFromFormat($format, $core, self::utc());
         $errors = DateTimeImmutable::getLastErrors();
         if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
             return null;
