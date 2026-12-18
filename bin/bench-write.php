@@ -39,7 +39,7 @@ if (isset($argv[1]) && $argv[1] === '--memory') {
             $writer->writeFile($data, $file);
             break;
         case 'league-csv':
-            $writer = LeagueCsvWriter::createFromPath($file, 'w+');
+            $writer = LeagueCsvWriter::fromPath($file, 'w+');
             $writer->insertAll($data);
             break;
         case 'openspout-csv':
@@ -137,7 +137,7 @@ $libraries = [
             $writer->writeFile($data, $file);
         }],
         'League (CSV)' => ['key' => 'league-csv', 'fn' => function ($file, $data) {
-            $writer = LeagueCsvWriter::createFromPath($file, 'w+');
+            $writer = LeagueCsvWriter::fromPath($file, 'w+');
             $writer->insertAll($data);
         }],
         'OpenSpout (CSV)' => ['key' => 'openspout-csv', 'fn' => function ($file, $data) {

@@ -339,25 +339,25 @@ Also in the package:
 
 > **Indicative benchmarks** — These numbers are intended to catch large performance regressions and highlight architectural differences. Absolute results vary by PHP version, hardware, filesystem and workload. Run `php bin/bench-read.php` / `bin/bench-write.php` / `bin/bench-write-memory.php` / `bin/bench-xlsx-stream.php` / `bin/bench-ods-stream.php` locally for results relevant to your environment.
 >
-> Environment: PHP 8.3.6, 64-bit, 50,000 rows × 4 columns, median of 5 runs. Libraries are compared end-to-end through their public APIs; this is not a compressor-only comparison.
+> Environment: PHP 8.6.0, 64-bit, 50,000 rows × 4 columns, median of 5 runs. Libraries are compared end-to-end through their public APIs; this is not a compressor-only comparison.
 
 ### Reading 50,000 Rows
 
 | Library    | CSV  | XLSX | ODS  | Peak PHP Memory                                       |
 |------------|------|------|------|-------------------------------------------------------|
-| Baresheet  | 1.0× | 1.0× | 1.0× | 0.15 MB (CSV) · 0.64 MB (XLSX) · 0.48 MB (ODS)        |
-| League     | 1.6× | —    | —    | 0.31 MB                                               |
-| SimpleXLSX | —    | 2.0× | —    | 34.1 MB                                               |
-| OpenSpout  | 3.0× | 6.0× | 3.4× | 0.15–0.55 MB                                          |
+| Baresheet  | 1.0× | 1.0× | 1.0× | 0.16 MB (CSV) · 0.64 MB (XLSX) · 0.64 MB (ODS)        |
+| League     | 1.5× | —    | —    | 0.29 MB                                               |
+| SimpleXLSX | —    | 1.3× | —    | 31.5 MB                                               |
+| OpenSpout  | 2.7× | 3.4× | 2.7× | 0.18–0.28 MB                                          |
 
 ### Writing 50,000 Rows
 
 | Library       | CSV  | XLSX | ODS  | Peak PHP Memory                                        |
 |---------------|------|------|------|--------------------------------------------------------|
-| Baresheet     | 1.0× | 1.0× | 1.0× | 0.14 MB (CSV) · 1.31 MB (XLSX) · 1.48 MB (ODS)         |
-| League        | 1.2× | —    | —    | 0.25 MB                                                |
-| SimpleXLSXGen | —    | 2.7× | —    | 109.85 MB                                              |
-| OpenSpout     | 2.4× | 3.5× | 5.2× | 0.12–0.70 MB                                           |
+| Baresheet     | 1.0× | 1.0× | 1.0× | 0.19 MB (CSV) · 0.95 MB (XLSX) · 1.10 MB (ODS)         |
+| League        | 1.0× | —    | —    | 0.26 MB                                                |
+| SimpleXLSXGen | —    | 2.6× | —    | 102.5 MB                                               |
+| OpenSpout     | 1.6× | 2.5× | 3.5× | 0.11–0.60 MB                                           |
 
 Memory is measured in an isolated subprocess via `memory_get_peak_usage()`, covering PHP-managed allocations only (not native allocations inside zlib or libzip). Baresheet's stream-based `XMLReader` never loads the entire worksheet document into PHP memory. See [docs/streaming.md](docs/streaming.md) for write-memory details.
 

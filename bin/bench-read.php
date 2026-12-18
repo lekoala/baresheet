@@ -60,7 +60,7 @@ if (isset($argv[1]) && $argv[1] === '--memory') {
             }
             break;
         case 'league-csv':
-            $reader = LeagueCsvReader::createFromPath($file, 'r');
+            $reader = LeagueCsvReader::from($file, 'r');
             foreach ($reader as $row) {
             }
             break;
@@ -147,7 +147,7 @@ $libraries = [
             }
         }],
         'League (CSV)' => ['key' => 'league-csv', 'fn' => static function ($file) {
-            $reader = LeagueCsvReader::createFromPath($file, 'r');
+            $reader = LeagueCsvReader::from($file, 'r');
             foreach ($reader as $row) {
             }
         }],
