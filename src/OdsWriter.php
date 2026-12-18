@@ -241,9 +241,6 @@ class OdsWriter implements WriterInterface
     {
         $sheetVal = is_string($this->sheet) ? $this->sheet : 'Sheet1';
         $sheetName = Spread::escapeXmlAttr(Spread::validateSheetName($sheetVal));
-        $cellContext = static fn(int $row, int $column): string => (
-            "sheet '{$sheetVal}', cell " . Spread::cellAddress($row - 1, $column)
-        );
 
         $write(
             '<?xml version="1.0" encoding="UTF-8"?>'
@@ -311,6 +308,10 @@ class OdsWriter implements WriterInterface
         $bufferSizeOpt = self::BUFFER_SIZE;
         $buffer = '';
         $r = 0;
+        $i = 0;
+        $cellErrorContext = static function () use (&$r, &$i, $sheetVal): string {
+            return "sheet '{$sheetVal}', cell " . Spread::cellAddress($r - 1, $i);
+        };
 
         foreach ($wrappedData as $row) {
             $r++;
@@ -322,14 +323,14 @@ class OdsWriter implements WriterInterface
 
             foreach ($row as $value) {
                 if ($value !== null && !is_scalar($value)) {
-                    Spread::assertWritableCell($value, 'ODS', $cellContext($r, $i));
+                    Spread::assertWritableCell($value, 'ODS', $cellErrorContext());
                 }
                 if ($this->forceText && $value !== null && $value !== '') {
                     if (is_float($value) && !is_finite($value)) {
                         throw new WriteException('Cannot write a non-finite numeric value');
                     }
                     $strValue = Spread::stringifyValue($value);
-                    $escaped = Spread::escapeXml($strValue, $cellContext($r, $i));
+                    $escaped = Spread::escapeXml($strValue, $cellErrorContext);
                     $buffer .=
                         '<table:table-cell'
                         . $rowCellStyle
@@ -454,7 +455,7 @@ class OdsWriter implements WriterInterface
                         . '</table:table-cell>';
                 } else {
                     $strValue = (string) $value;
-                    $escaped = Spread::escapeXml($strValue, $cellContext($r, $i));
+                    $escaped = Spread::escapeXml($strValue, $cellErrorContext);
                     $buffer .=
                         '<table:table-cell'
                         . $rowCellStyle

@@ -235,7 +235,7 @@ class XlsxReader implements ReaderInterface
      * @return Generator<int, Row>
      */
     private function parseWorksheet(
-        \XMLReader $reader,
+        StrictXmlReader $reader,
         array $sharedStrings,
         array $cellFormats,
         array $isDateCache,
@@ -543,7 +543,12 @@ class XlsxReader implements ReaderInterface
             if ($this->stringifyValues) {
                 $rowData = array_map(Spread::stringifyValue(...), $rowData);
             }
-            yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
+            $reader->suspendErrors();
+            try {
+                yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
+            } finally {
+                $reader->resumeErrors();
+            }
             $yieldCount++;
             if ($this->limit !== null && ($yieldCount - $this->offset) >= $this->limit) {
                 return;

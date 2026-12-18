@@ -15,20 +15,23 @@ use XMLReader;
  * as on clean EOF (false, or partial data from readString), so a truncated
  * worksheet yields silent partial rows. This subclass routes libxml diagnostics
  * to the internal queue — no PHP warnings — and throws
- * InvalidDocumentException whenever the queue is non-empty. The previous flag
- * is restored before returning, so a suspended generator never leaks global
- * libxml state across yields. The queue is drained before each operation so a
- * stale error from other XML processing is not attributed to this document
- * (a compromise: the caller's own queued errors are discarded too, since
- * libxml errors are process-global).
+ * InvalidDocumentException whenever the queue is non-empty.
  *
- * Call sites keep plain `$reader->read()` shapes on purpose: only direct
- * method calls invalidate the reader state for static analysis.
+ * Internal error mode is enabled for the reader session (open → close) instead
+ * of being toggled on every node operation, which removes several libxml calls
+ * per XML node. Callers suspend it before yielding rows so a suspended
+ * generator never leaks global libxml state across yields.
  *
  * @internal
  */
 final class StrictXmlReader extends XMLReader
 {
+    private bool $errorsActive = false;
+
+    private bool $previousInternalErrors = false;
+
+    private bool $suspended = false;
+
     public function __construct(
         private readonly string $xmlError = 'Failed to parse XML (truncated or corrupt document)',
     ) {
@@ -43,7 +46,7 @@ final class StrictXmlReader extends XMLReader
      *
      * @throws InvalidDocumentException When the stream cannot be opened.
      */
-    public static function openFile(string $uri, string $xmlError, ?string $openError = null): \XMLReader
+    public static function openFile(string $uri, string $xmlError, ?string $openError = null): self
     {
         $reader = new self($xmlError);
         $previous = libxml_use_internal_errors(true);
@@ -53,65 +56,83 @@ final class StrictXmlReader extends XMLReader
                 throw new InvalidDocumentException($openError ?? $xmlError);
             }
             libxml_clear_errors();
+            $reader->previousInternalErrors = $previous;
+            $reader->errorsActive = true;
             return $reader;
-        } finally {
+        } catch (\Throwable $e) {
+            libxml_clear_errors();
             libxml_use_internal_errors($previous);
+            throw $e;
         }
     }
 
+    /** @phpstan-impure */
     public function read(): bool
     {
-        $previous = libxml_use_internal_errors(true);
-        try {
-            // Drain the global queue first so a stale error left by other XML
-            // processing is not attributed to this document. Trade-off: this
-            // also discards the caller's own queued errors — libxml errors are
-            // process-global and cannot be fully isolated.
-            libxml_clear_errors();
-            $moved = parent::read();
-            if ($moved === false) {
-                Spread::throwOnXmlErrors($this->xmlError);
-            } else {
-                libxml_clear_errors();
-            }
-            return $moved;
-        } finally {
-            libxml_use_internal_errors($previous);
+        $moved = parent::read();
+        if ($moved === false) {
+            Spread::throwOnXmlErrors($this->xmlError);
         }
+        return $moved;
     }
 
+    /** @phpstan-impure */
     public function next(?string $name = null): bool
     {
-        $previous = libxml_use_internal_errors(true);
-        try {
-            // Same pre-drain as read(): only errors born during this call count.
-            libxml_clear_errors();
-            $moved = parent::next($name);
-            if ($moved === false) {
-                Spread::throwOnXmlErrors($this->xmlError);
-            } else {
-                libxml_clear_errors();
-            }
-            return $moved;
-        } finally {
-            libxml_use_internal_errors($previous);
+        $moved = parent::next($name);
+        if ($moved === false) {
+            Spread::throwOnXmlErrors($this->xmlError);
         }
+        return $moved;
     }
 
+    /** @phpstan-impure */
     public function readString(): string
     {
-        $previous = libxml_use_internal_errors(true);
-        try {
-            // Unlike read()/next(), a corrupt tail surfaces here while the
-            // outer loop would otherwise continue, so the queue is checked on
-            // every call rather than only on failure. Pre-drained for the same
-            // reason as read().
-            libxml_clear_errors();
-            $value = parent::readString();
+        // Unlike read()/next(), a corrupt tail can surface here while the outer
+        // loop would otherwise continue, so queued errors are checked here.
+        $value = parent::readString();
+        if (libxml_get_errors() !== []) {
             Spread::throwOnXmlErrors($this->xmlError);
-            return $value;
-        } finally {
-            libxml_use_internal_errors($previous);
         }
+        return $value;
+    }
+
+    /**
+     * Restore the caller's libxml error mode while a generator yields a row.
+     */
+    public function suspendErrors(): void
+    {
+        if (!$this->errorsActive || $this->suspended) {
+            return;
+        }
+        libxml_use_internal_errors($this->previousInternalErrors);
+        $this->suspended = true;
+    }
+
+    /**
+     * Re-enter internal error mode and discard errors queued by caller code
+     * while the generator was suspended.
+     */
+    public function resumeErrors(): void
+    {
+        if (!$this->errorsActive || !$this->suspended) {
+            return;
+        }
+        libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        $this->suspended = false;
+    }
+
+    #[\ReturnTypeWillChange]
+    public function close(): bool
+    {
+        if ($this->errorsActive) {
+            libxml_clear_errors();
+            libxml_use_internal_errors($this->previousInternalErrors);
+            $this->errorsActive = false;
+            $this->suspended = false;
+        }
+        return parent::close();
     }
 }

@@ -392,6 +392,11 @@ class XlsxWriter implements WriterInterface
             $this->strict,
         );
 
+        $cn = '';
+        $cellErrorContext = static function () use (&$cn, $sheetName): string {
+            return "sheet '{$sheetName}', cell {$cn}";
+        };
+
         foreach ($wrappedData as $dataRow) {
             $r++;
             if ($r > self::MAX_ROWS) {
@@ -411,7 +416,7 @@ class XlsxWriter implements WriterInterface
                 }
                 $cn = $colCache[$i] . $r;
                 if ($value !== null && !is_scalar($value)) {
-                    Spread::assertWritableCell($value, 'XLSX', "sheet '{$sheetName}', cell {$cn}");
+                    Spread::assertWritableCell($value, 'XLSX', $cellErrorContext());
                 }
                 $fmt = $formatStyles[$i] ?? null;
                 if ($fmt !== null) {
@@ -430,7 +435,7 @@ class XlsxWriter implements WriterInterface
                         $strValue,
                         $cn,
                         $cellStyle,
-                        $sheetName,
+                        $cellErrorContext,
                         $sharedStrings,
                         $sharedStringKeys,
                         $sharedStringsOpt,
@@ -520,7 +525,7 @@ class XlsxWriter implements WriterInterface
                     // Only invoke mb_strlen if autoWidth is enabled, as it requires accurate multi-byte character counts.
                     $vl = $autoWidth ? mb_strlen($strValue) : strlen($strValue);
 
-                    $escaped = Spread::escapeXml($strValue, "sheet '{$sheetName}', cell {$cn}");
+                    $escaped = Spread::escapeXml($strValue, $cellErrorContext);
 
                     // For shared strings logic, use strlen for byte-length threshold checking
                     $strByteLen = $autoWidth ? strlen($strValue) : $vl;
@@ -575,6 +580,7 @@ class XlsxWriter implements WriterInterface
      * Used for regular strings and for '@'-formatted columns where every
      * non-empty native value must be stored as text.
      *
+     * @param string|\Closure():string $errorContext
      * @param array<string> $sharedStrings
      * @param array<string, int> $sharedStringKeys
      * @return array{0: string, 1: int}
@@ -583,7 +589,7 @@ class XlsxWriter implements WriterInterface
         string $strValue,
         string $cn,
         string $cellStyle,
-        string $sheetName,
+        string|\Closure $errorContext,
         array &$sharedStrings,
         array &$sharedStringKeys,
         bool $sharedStringsOpt,
@@ -598,7 +604,7 @@ class XlsxWriter implements WriterInterface
         }
 
         $vl = $autoWidth ? mb_strlen($strValue) : strlen($strValue);
-        $escaped = Spread::escapeXml($strValue, "sheet '{$sheetName}', cell {$cn}");
+        $escaped = Spread::escapeXml($strValue, $errorContext);
         $strByteLen = $autoWidth ? strlen($strValue) : $vl;
 
         if ($sharedStringsOpt && $strByteLen <= 160) {

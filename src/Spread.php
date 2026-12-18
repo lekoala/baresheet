@@ -1062,36 +1062,31 @@ class Spread
     }
 
     /**
-     * Fast-path test: true when the string needs the slow path. Returns true
-     * when the string contains XML meta characters, control chars to strip or
-     * any byte >= 0x80, so non-ASCII strings are always validated for UTF-8
-     * (pure ASCII cannot be invalid UTF-8 nor contain U+FFFE/U+FFFF).
-     */
-    private static function needsXmlSlowPath(string $str): bool
-    {
-        // Single-quoted so PCRE sees the \xNN sequences: PHP pre-parses \x in
-        // double-quoted strings into raw bytes, whose NULs are only supported
-        // in regex patterns since PHP 8.2.7.
-        return preg_match('/[&<>"\'\x00-\x08\x0B\x0C\x0E-\x1F\x80-\xFF]/', $str) === 1;
-    }
-
-    /**
      * Escape string for XML, stripping control chars (\x00-\x1F) except tab, LF, CR.
      *
-     * @param string $context Location (cell or metadata field) reported when the string
-     *                        cannot be encoded as valid XML 1.0.
+     * The context may be a lazy callback so hot writers do not build a cell
+     * address for every cell when the error message is never needed.
+     *
+     * @param string|\Closure():string $context Location (cell or metadata field) reported
+     *                                          when the string cannot be encoded as valid XML 1.0.
      * @throws WriteException If $str is not valid UTF-8 or contains U+FFFE/U+FFFF.
      * @internal
      */
-    public static function escapeXml(string $str, string $context = 'value'): string
+    public static function escapeXml(string $str, string|\Closure $context = 'value'): string
     {
         if ($str === '') {
             return '';
         }
         // Fast path for common plain-text strings: return early if no XML
         // special chars, invalid control chars or non-ASCII bytes exist.
-        if (!self::needsXmlSlowPath($str)) {
+        // Single-quoted so PCRE sees the \xNN sequences: PHP pre-parses \x in
+        // double-quoted strings into raw bytes, whose NULs are only supported
+        // in regex patterns since PHP 8.2.7.
+        if (preg_match('/[&<>"\'\x00-\x08\x0B\x0C\x0E-\x1F\x80-\xFF]/', $str) !== 1) {
             return $str;
+        }
+        if ($context instanceof \Closure) {
+            $context = $context();
         }
         self::assertXmlSafeString($str, $context);
         $str = self::stripControlChars($str);
@@ -1101,18 +1096,22 @@ class Spread
     /**
      * Escape string for XML attributes (includes quotes)
      *
+     * @param string|\Closure():string $context Location reported when the string is invalid XML 1.0.
      * @throws WriteException If $str is not valid UTF-8 or contains U+FFFE/U+FFFF.
      * @internal
      */
-    public static function escapeXmlAttr(string $str, string $context = 'value'): string
+    public static function escapeXmlAttr(string $str, string|\Closure $context = 'value'): string
     {
         if ($str === '') {
             return '';
         }
         // Fast path for common plain-text strings: return early if no XML
         // special chars, invalid control chars or non-ASCII bytes exist.
-        if (!self::needsXmlSlowPath($str)) {
+        if (preg_match('/[&<>"\'\x00-\x08\x0B\x0C\x0E-\x1F\x80-\xFF]/', $str) !== 1) {
             return $str;
+        }
+        if ($context instanceof \Closure) {
+            $context = $context();
         }
         self::assertXmlSafeString($str, $context);
         $str = self::stripControlChars($str);

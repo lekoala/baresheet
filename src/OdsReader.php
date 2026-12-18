@@ -332,7 +332,7 @@ class OdsReader implements ReaderInterface
      * @return Generator<int, Row>
      */
     private function parseTable(
-        \XMLReader $reader,
+        StrictXmlReader $reader,
         ?HeaderSchema &$schema,
         ?int &$totalColumns,
         int &$yieldCount,
@@ -587,7 +587,12 @@ class OdsReader implements ReaderInterface
                 if ($this->stringifyValues) {
                     $rowData = array_map(Spread::stringifyValue(...), $rowData);
                 }
-                yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
+                $reader->suspendErrors();
+                try {
+                    yield $this->assoc ? ($selectionSchema ?? $schema)->mapRow($rowData) : $rowData;
+                } finally {
+                    $reader->resumeErrors();
+                }
                 $yieldCount++;
                 if ($this->limit !== null && ($yieldCount - $this->offset) >= $this->limit) {
                     return;
