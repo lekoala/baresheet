@@ -61,6 +61,11 @@ class XlsxWriter implements WriterInterface
     /** @var ?string Rows repeated at the top of each printed page, e.g. '1' or '1:2'. */
     public ?string $printTitleRows = null;
     public ?string $tempPath = null;
+    /**
+     * Zlib DEFLATE level (-1 = zlib default, 0 = store-ish/no compression, 9 = smallest).
+     * Lower levels write faster; higher levels produce smaller archives.
+     */
+    public int $compressionLevel = 6;
     /** @var array<string|int, string|array<array-key, mixed>> */
     public array $headers = [];
     /** @var bool If true, infer numeric cells from canonical decimal strings. */
@@ -240,7 +245,7 @@ class XlsxWriter implements WriterInterface
      */
     private function buildDirectZip(iterable $data, $stream): void
     {
-        $zip = new DirectZipWriter($stream, compressionLevel: 6);
+        $zip = new DirectZipWriter($stream, compressionLevel: $this->compressionLevel);
 
         $files = [
             '_rels/.rels' => $this->genRels(),

@@ -34,6 +34,12 @@ class Options
         public ?int $limit = null,
         /** @var ?string Directory path used by XLSX/ODS writers for staged temporary files. */
         public ?string $tempPath = null,
+        /**
+         * @var int Zlib DEFLATE compression level for XLSX/ODS archives:
+         *          -1 = zlib default, 0 = no compression, 9 = smallest.
+         *          Lower levels write faster; higher levels produce smaller files.
+         */
+        public int $compressionLevel = 6,
         // ─── Headers / schema ─────────────────────
         /**
          * @var array<string|int, string|array<array-key, mixed>> Predefined flat or hierarchical headers.
@@ -235,6 +241,11 @@ class Options
             throw new \InvalidArgumentException(
                 'printTitleRows must be a row number or ascending range like "1" or "1:2", got '
                     . var_export($this->printTitleRows, true),
+            );
+        }
+        if ($this->compressionLevel < -1 || $this->compressionLevel > 9) {
+            throw new \InvalidArgumentException(
+                'compressionLevel must be between -1 and 9, got ' . $this->compressionLevel,
             );
         }
         foreach ($this->columnWidths as $key => $width) {

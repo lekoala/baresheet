@@ -31,6 +31,11 @@ class OdsWriter implements WriterInterface
     public bool $strict = false;
     public bool $stream = true;
     public ?string $tempPath = null;
+    /**
+     * Zlib DEFLATE level (-1 = zlib default, 0 = store-ish/no compression, 9 = smallest).
+     * Lower levels write faster; higher levels produce smaller archives.
+     */
+    public int $compressionLevel = 6;
     /** @var array<string|int, string|array<array-key, mixed>> */
     public array $headers = [];
     /** @var bool If true, infer numeric cells from canonical decimal strings. */
@@ -213,7 +218,7 @@ class OdsWriter implements WriterInterface
      */
     private function buildDirectZip(iterable $data, $stream): void
     {
-        $zip = new DirectZipWriter($stream, compressionLevel: 6);
+        $zip = new DirectZipWriter($stream, compressionLevel: $this->compressionLevel);
 
         // ODF requires this to be the first entry, stored, with no local extra
         // field. DirectZipWriter's known STORE string path writes final header

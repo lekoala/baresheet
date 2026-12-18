@@ -59,7 +59,7 @@ So `stream: false` is a disk trade for XLSX and ODS, and a memory trade for CSV.
 
 With generator input and default options, worksheet XML (XLSX) and `content.xml` (ODS) are compressed in a single pass and incremental PHP-managed memory remains approximately flat as row count grows. Pre-built arrays remain owned by the caller and are intentionally excluded from this streaming guarantee.
 
-- **XLSX**: the ~1.3 MB PHP peak reflects this single-pass path. Enabling `sharedStrings` keeps the de-duplication table in memory. By default, Baresheet uses the fastest mode (shared strings and auto column width disabled); enabling either trades speed for file size or presentation. Seekable outputs use ZIP64 only when required by final sizes or offsets. Non-seekable outputs stay on classic ZIP and refuse to pass 4 GiB.
+- **XLSX**: the ~1.3 MB PHP peak reflects this single-pass path. Enabling `sharedStrings` keeps the de-duplication table in memory. By default, Baresheet uses the fastest mode (shared strings and auto column width disabled); enabling either trades speed for file size or presentation. Seekable outputs use ZIP64 only when required by final sizes or offsets. Non-seekable outputs stay on classic ZIP and refuse to pass 4 GiB. `compressionLevel` (default `6`) tunes the DEFLATE trade-off for both XLSX and ODS archives: lower levels write faster at the cost of larger files, higher levels do the reverse.
 - **ODS**: `content.xml` follows the same generator-based direct compression path. The ~1.5 MB PHP peak reflects its 1,000-row XML buffer; native zlib allocations are not included.
 
 ## Seekable and Non-Seekable Outputs

@@ -130,6 +130,7 @@ $opts->applyTo($reader); // full IDE autocomplete, reconfigures an existing inst
 | `offset`              | int                                        | `0`         | Read (All)                |
 | `limit`               | ?int                                       | `null`      | Read (All)                |
 | `tempPath`            | ?string                                    | `null`      | Write (XLSX/ODS)          |
+| `compressionLevel`    | int (`-1`..`9`)                            | `6`         | Write (XLSX/ODS)          |
 | `headers`             | array<string\|int,string\|array>           | `[]`        | Read/Write (All)          |
 | `headerRows`          | int                                        | `1`         | Read (All), Write (All)   |
 | `headerOffset`        | int\|string\|null                          | `null`      | Read (All)                |

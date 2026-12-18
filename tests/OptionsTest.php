@@ -6,6 +6,7 @@ namespace LeKoala\Baresheet\Tests;
 
 use LeKoala\Baresheet\CsvReader;
 use LeKoala\Baresheet\CsvWriter;
+use LeKoala\Baresheet\OdsWriter;
 use LeKoala\Baresheet\Options;
 use LeKoala\Baresheet\XlsxWriter;
 use PHPUnit\Framework\TestCase;
@@ -194,6 +195,7 @@ class OptionsTest extends TestCase
             public string|int|null $sheet = null;
             public bool $boldHeaders = false;
             public ?string $tempPath = null;
+            public int $compressionLevel = 6;
             public bool $sharedStrings = false;
             public bool $autoWidth = false;
             public array $columnWidths = [];
@@ -395,6 +397,51 @@ class OptionsTest extends TestCase
         self::assertSame('1:2', $opts->printTitleRows);
         $opts = new Options(printTitleRows: '2');
         self::assertSame('2', $opts->printTitleRows);
+    }
+
+    public function testCompressionLevelOption(): void
+    {
+        $opts = new Options(compressionLevel: 1);
+        $xlsx = new XlsxWriter();
+        $ods = new OdsWriter();
+        $opts->applyTo($xlsx);
+        $opts->applyTo($ods);
+
+        self::assertSame(1, $xlsx->compressionLevel);
+        self::assertSame(1, $ods->compressionLevel);
+        self::assertSame(6, (new XlsxWriter())->compressionLevel);
+        self::assertSame(6, (new OdsWriter())->compressionLevel);
+    }
+
+    public function testCompressionLevelValidation(): void
+    {
+        foreach ([-2, 10] as $bad) {
+            try {
+                new Options(compressionLevel: $bad);
+                self::fail('compressionLevel ' . $bad . ' should throw');
+            } catch (\InvalidArgumentException) {
+                // expected
+            }
+        }
+
+        $opts = new Options(compressionLevel: -1);
+        self::assertSame(-1, $opts->compressionLevel);
+    }
+
+    public function testCompressionLevelChangesArchiveSize(): void
+    {
+        $row = ['alpha beta gamma delta', 'alpha beta gamma delta', 12_345, 'alpha beta gamma delta'];
+        $data = array_fill(0, 200, $row);
+
+        foreach ([XlsxWriter::class, OdsWriter::class] as $writerClass) {
+            $fast = new $writerClass(new Options(compressionLevel: 0));
+            $small = new $writerClass(new Options(compressionLevel: 9));
+            $fastOut = $fast->writeString($data);
+            $smallOut = $small->writeString($data);
+
+            self::assertStringStartsWith('PK', $fastOut);
+            self::assertLessThan(strlen($fastOut), strlen($smallOut));
+        }
     }
 
     public function testApplyToMockObjectSkippingMissingProperties(): void
