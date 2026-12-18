@@ -326,6 +326,7 @@ When `outputEncoding` targets a non-UTF-8 encoding, the whole CSV stream — inc
 - [Streaming](docs/streaming.md) — output modes, failure semantics, ZIP64 and non-seekable output, PSR-7 / Symfony / Laravel responses
 - [Value types](docs/value-types.md) — canonical CSV text, round-trip limits, precision
 - [Public API](docs/public-api.md) — supported entry points and compatibility
+- [Changelog](CHANGELOG.md) — release history and notable changes
 - [Migrating to 1.0](docs/migrating-to-v1.md) — XLSX and ODS behavior changes
 - [Security](docs/security.md) — CSV formula injection, XLSX sheet protection
 
