@@ -1,4 +1,4 @@
-#:schema https://mago.carthage.software/1.61.0/schema.json
+#:schema https://mago.carthage.software/1.67.0/schema.json
 # Welcome to Mago!
 # For full documentation, see https://mago.carthage.software/tools/overview
 version = "1"
@@ -39,8 +39,8 @@ integrations = ["phpunit"]
 
 [linter.rules]
 # Disabled: unrealistic for a zero-dependency spreadsheet parser
-# These rules fight the domain — parsers are inherently conditional-heavy,
-# Options/Meta use promoted properties, and tests use standard PHPUnit patterns.
+# These rules fight the domain — parsers are inherently conditional-heavy and
+# long, Options/Meta use promoted properties, and tests use standard PHPUnit patterns.
 ambiguous-function-call = { enabled = false }
 literal-named-argument = { enabled = false }
 halstead = { enabled = false }
@@ -49,6 +49,7 @@ too-many-properties = { enabled = false }
 cyclomatic-complexity = { enabled = false }
 kan-defect = { enabled = false }
 excessive-parameter-list = { enabled = false }
+excessive-method-length = { enabled = false }
 no-error-control-operator = { enabled = false }
 no-global = { enabled = false }
 no-else-clause = { enabled = false }
